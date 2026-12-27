@@ -562,7 +562,7 @@ function EtaApp() {
       <Dialog open={showOnboarding} onOpenChange={(o) => { setShowOnboarding(o); if (!o && typeof window !== 'undefined') localStorage.setItem('eta_onboarded', '1') }}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogTitle className="sr-only">Welcome to Eta</DialogTitle>
-          <OnboardingHelp onComplete={() => { setShowOnboarding(false); if (typeof window !== 'undefined') localStorage.setItem('eta_onboarded', '1') }} />
+          <OnboardingHelp language={language} onComplete={() => { setShowOnboarding(false); if (typeof window !== 'undefined') localStorage.setItem('eta_onboarded', '1') }} />
         </DialogContent>
       </Dialog>
 

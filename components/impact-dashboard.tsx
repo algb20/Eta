@@ -2,7 +2,7 @@
 
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Leaf, Droplets, Zap, FlaskConical, Heart, BarChart3 } from "lucide-react"
+import { Leaf, Droplets, Zap, FlaskConical, Heart, BarChart3, TrendingUp } from "lucide-react"
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie, Legend,
@@ -46,6 +46,15 @@ export function ImpactDashboard({ projects, stats, language, isAdmin, onOpenAdmi
   const byStage = ["Research", "Pilot Testing", "Field Testing", "Production"]
     .map((stage) => ({ stage, value: projects.filter((p) => p.stage === stage).length }))
     .filter((d) => d.value > 0)
+
+  const topInnovations = [...projects].sort((a, b) => (b.likes + b.views) - (a.likes + a.views)).slice(0, 3)
+  const topAuthors = Object.values(
+    projects.reduce((acc: Record<string, { author: string; carbon: number }>, p) => {
+      acc[p.author] = acc[p.author] || { author: p.author, carbon: 0 }
+      acc[p.author].carbon += Math.abs(p.carbon)
+      return acc
+    }, {}),
+  ).sort((a, b) => b.carbon - a.carbon).slice(0, 3)
 
   const tiles = [
     { icon: <Leaf className="h-4 w-4 text-green-500" />, label: tr("co2Saved"), value: `${co2.toLocaleString()}`, unit: "kg" },
@@ -115,6 +124,42 @@ export function ImpactDashboard({ projects, stats, language, isAdmin, onOpenAdmi
                 <Bar dataKey="value" fill="#A8B3FF" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Leaderboards */}
+      <div className="grid grid-cols-1 gap-4">
+        <Card>
+          <CardContent className="pt-4">
+            <p className="text-xs font-medium mb-2 flex items-center gap-1.5"><TrendingUp className="h-3.5 w-3.5 text-accent" />{tr("topInnovations")}</p>
+            <div className="space-y-2">
+              {topInnovations.map((p, i) => (
+                <div key={p.id} className="flex items-center gap-2.5">
+                  <span className="text-xs font-bold text-muted-foreground w-4">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{language === "ar" && p.nameAr ? p.nameAr : p.name}</p>
+                    <p className="text-[10px] text-muted-foreground">{p.likes} ♥ · {p.views.toLocaleString()} {tr("views")}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4">
+            <p className="text-xs font-medium mb-2 flex items-center gap-1.5"><Leaf className="h-3.5 w-3.5 text-green-500" />{tr("topContributors")}</p>
+            <div className="space-y-2">
+              {topAuthors.map((a, i) => (
+                <div key={a.author} className="flex items-center gap-2.5">
+                  <span className="text-xs font-bold text-muted-foreground w-4">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{a.author}</p>
+                    <p className="text-[10px] text-muted-foreground">{a.carbon.toLocaleString()} kg CO₂</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
       </div>
