@@ -1,13 +1,15 @@
 "use client"
 
+import { useState } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Progress } from "@/components/ui/progress"
 import { Card, CardContent } from "@/components/ui/card"
-import { Shield, Heart, Share2, PlayCircle, FlaskConical, Leaf, Droplets, Zap, Eye, FileText, Bookmark } from "lucide-react"
+import { Shield, Heart, Share2, PlayCircle, FlaskConical, Leaf, Droplets, Zap, Eye, FileText, Bookmark, QrCode as QrCodeIcon } from "lucide-react"
 import { usePi } from "@/components/pi-provider"
+import { QrCode } from "@/components/qr-code"
 import type { Project } from "@/lib/api"
 import { t, type Lang } from "@/lib/i18n"
 
@@ -35,7 +37,10 @@ export function ProjectDetail({ project, allProjects, language, onClose, onLike,
 }) {
   const pi = usePi()
   const tr = (k: Parameters<typeof t>[1]) => t(language, k)
+  const [showQr, setShowQr] = useState(false)
   if (!project) return null
+
+  const link = typeof window !== "undefined" ? `${window.location.origin}/?project=${project.id}` : ""
 
   const name = language === "ar" && project.nameAr ? project.nameAr : project.name
   const desc = language === "ar" && project.descriptionAr ? project.descriptionAr : project.description
@@ -146,6 +151,19 @@ export function ProjectDetail({ project, allProjects, language, onClose, onLike,
           <Button variant="outline" size="sm" className="flex-1 bg-transparent" onClick={() => onShare(project)}>
             <Share2 className="h-3.5 w-3.5 mr-1.5" />{tr("share")}
           </Button>
+        </div>
+
+        {/* Share via QR */}
+        <div className="flex flex-col items-center gap-2">
+          <Button variant="ghost" size="sm" className="bg-transparent text-xs" onClick={() => setShowQr((v) => !v)}>
+            <QrCodeIcon className="h-3.5 w-3.5 mr-1.5" />{tr("shareQr")}
+          </Button>
+          {showQr && (
+            <div className="flex flex-col items-center gap-2 pb-1">
+              <QrCode value={link} />
+              <p className="text-[10px] text-muted-foreground text-center max-w-[200px]">{tr("scanToOpen")}</p>
+            </div>
+          )}
         </div>
 
         {/* Similar */}

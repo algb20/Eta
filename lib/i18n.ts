@@ -185,6 +185,8 @@ export const dictionary = {
     getStarted: "Get Started",
     topInnovations: "Top innovations",
     topContributors: "Top contributors",
+    shareQr: "Share via QR",
+    scanToOpen: "Scan to open this innovation in the Pi Browser",
   },
   ar: {
     tagline: "مركز ابتكارات Pi",
@@ -354,6 +356,8 @@ export const dictionary = {
     getStarted: "ابدأ الآن",
     topInnovations: "أبرز الابتكارات",
     topContributors: "أبرز المساهمين",
+    shareQr: "مشاركة برمز QR",
+    scanToOpen: "امسح الرمز لفتح هذا الابتكار في متصفّح Pi",
   },
 } as const
 
