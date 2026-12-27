@@ -194,6 +194,9 @@ export const dictionary = {
     compareHint: "Add 2–3 innovations to compare them side by side.",
     clear: "Clear",
     metric: "Metric",
+    theme: "Theme",
+    light: "Light",
+    dark: "Dark",
   },
   ar: {
     tagline: "مركز ابتكارات Pi",
@@ -372,6 +375,9 @@ export const dictionary = {
     compareHint: "أضف ٢–٣ ابتكارات لمقارنتها جنباً إلى جنب.",
     clear: "مسح",
     metric: "المقياس",
+    theme: "السمة",
+    light: "فاتح",
+    dark: "داكن",
   },
 } as const
 

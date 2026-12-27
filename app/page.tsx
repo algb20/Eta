@@ -744,7 +744,7 @@ function ProjectCard({ project, displayName, displayDesc, liked, following, onLi
   tr: (k: Parameters<typeof t>[1]) => string
 }) {
   return (
-    <Card className="overflow-hidden hover:border-accent/50 transition-all hover:shadow-lg duration-300">
+    <Card className="overflow-hidden hover:border-accent/50 transition-all hover:shadow-lg duration-300 animate-fade-in">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer" onClick={onAuthor}>

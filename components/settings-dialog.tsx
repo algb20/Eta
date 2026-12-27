@@ -4,7 +4,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Shield, LogOut, Globe, BarChart3, CheckCircle2, AlertCircle } from "lucide-react"
+import { Shield, LogOut, Globe, BarChart3, CheckCircle2, AlertCircle, Sun, Moon } from "lucide-react"
+import { useTheme } from "next-themes"
 import { usePi } from "@/components/pi-provider"
 import { changeLanguage } from "@/components/translate-engine"
 import { APP } from "@/lib/config"
@@ -20,6 +21,7 @@ export function SettingsDialog({ open, onOpenChange, language, currentLang, onOp
   onOpenAdmin: () => void
 }) {
   const pi = usePi()
+  const { theme, setTheme } = useTheme()
   const tr = (k: Parameters<typeof t>[1]) => t(language, k)
 
   return (
@@ -69,6 +71,19 @@ export function SettingsDialog({ open, onOpenChange, language, currentLang, onOp
               <Button size="sm" variant={currentLang === "ar" ? "default" : "outline"} className={currentLang === "ar" ? "" : "bg-transparent"} onClick={() => changeLanguage("ar")}>العربية</Button>
             </div>
             <p className="text-[10px] text-muted-foreground flex items-center gap-1"><Globe className="h-3 w-3" />{tr("moreLanguages")}</p>
+          </section>
+
+          {/* Theme */}
+          <section className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">{tr("theme")}</p>
+            <div className="flex gap-2">
+              <Button size="sm" variant={theme === "light" ? "default" : "outline"} className={theme === "light" ? "" : "bg-transparent"} onClick={() => setTheme("light")}>
+                <Sun className="h-3.5 w-3.5 mr-1.5" />{tr("light")}
+              </Button>
+              <Button size="sm" variant={theme !== "light" ? "default" : "outline"} className={theme !== "light" ? "" : "bg-transparent"} onClick={() => setTheme("dark")}>
+                <Moon className="h-3.5 w-3.5 mr-1.5" />{tr("dark")}
+              </Button>
+            </div>
           </section>
 
           {/* Founder tools */}
