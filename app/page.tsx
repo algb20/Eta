@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Home, Leaf, Settings, Filter, TrendingUp, Shield, FlaskConical, Video, FileText, Users, BarChart3, Lock, Upload, Eye, ArrowUpDown, PlayCircle, Heart, Share2, HelpCircle, Activity, LogOut, Globe } from 'lucide-react'
+import { Search, Home, Leaf, Settings, Filter, TrendingUp, Shield, FlaskConical, Video, FileText, Users, BarChart3, Lock, Upload, Eye, ArrowUpDown, PlayCircle, Heart, Share2, HelpCircle, Activity, LogOut, Globe, Bookmark } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
 import { Toaster } from '@/components/ui/toaster'
 import { AdminDashboard } from '@/components/admin-dashboard'
@@ -29,9 +30,11 @@ import { ImpactDashboard } from '@/components/impact-dashboard'
 import { PiProvider, usePi } from '@/components/pi-provider'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { TranslateEngineMount, storedLang } from '@/components/translate-engine'
+import { SwRegister } from '@/components/sw-register'
 import { FIELDS } from '@/lib/config'
 import { t, type Lang } from '@/lib/i18n'
 import { dictLangFor, isRtl } from '@/lib/languages'
+import { getSaved, persistSaved } from '@/lib/saved'
 import {
   getProjects, getPlatformStats, logEvent, incrementView, toggleLike, toggleFollow,
   type Project, type PlatformStats,
@@ -60,6 +63,8 @@ function EtaApp() {
   const [activeTab, setActiveTab] = useState('discover')
   const [searchQuery, setSearchQuery] = useState('')
   const [filterField, setFilterField] = useState('all')
+  const [savedOnly, setSavedOnly] = useState(false)
+  const [saved, setSaved] = useState<Set<string>>(new Set())
   const [sortBy, setSortBy] = useState<'impact' | 'sustainability' | 'reliability'>('impact')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)
@@ -81,6 +86,7 @@ function EtaApp() {
   // Restore persisted language + first-run onboarding.
   useEffect(() => {
     setCurrentLang(storedLang())
+    setSaved(new Set(getSaved()))
     if (typeof window !== 'undefined' && !localStorage.getItem('eta_onboarded')) setShowOnboarding(true)
   }, [])
 
@@ -157,7 +163,7 @@ function EtaApp() {
       .filter((p) => {
         const matchesSearch = p.name.toLowerCase().includes(q) || (p.description ?? '').toLowerCase().includes(q) || (p.nameAr ?? '').includes(searchQuery)
         const matchesField = filterField === 'all' || p.field === filterField
-        return matchesSearch && matchesField
+        return matchesSearch && matchesField && (!savedOnly || saved.has(p.id))
       })
       .sort((a, b) => {
         if (sortBy === 'impact') return b.impact - a.impact
@@ -172,10 +178,17 @@ function EtaApp() {
         }
         return rel(b) - rel(a)
       })
-  }, [projects, searchQuery, filterField, sortBy])
+  }, [projects, searchQuery, filterField, sortBy, savedOnly, saved])
 
   const followingProjects = useMemo(() => projects.filter((p) => pi.myFollows.has(p.id)), [projects, pi.myFollows])
-  const trendingProjects = useMemo(() => [...projects].sort((a, b) => b.likes - a.likes).slice(0, 5), [projects])
+  const trendingProjects = useMemo(() => {
+    const now = Date.now()
+    const score = (p: Project) => {
+      const ageDays = Math.max(0.5, (now - new Date(p.createdAt).getTime()) / 86400000)
+      return (p.likes * 2 + p.views * 0.1) / Math.pow(ageDays + 1, 0.4)
+    }
+    return [...projects].sort((a, b) => score(b) - score(a)).slice(0, 6)
+  }, [projects])
 
   const handleConnect = useCallback(async () => { await pi.signIn() }, [pi])
 
@@ -245,6 +258,18 @@ function EtaApp() {
     setSelectedAuthor(author)
     logEvent('author_view', { author }, pi.profile?.pi_uid)
   }, [pi.profile])
+
+  const toggleSave = useCallback((project: Project) => {
+    setSaved((prev) => {
+      const next = new Set(prev)
+      const has = next.has(project.id)
+      if (has) next.delete(project.id); else next.add(project.id)
+      persistSaved([...next])
+      toast({ title: has ? tr('removedToast') : tr('savedToast') })
+      logEvent('project_save', { projectId: project.id, saved: !has }, pi.profile?.pi_uid)
+      return next
+    })
+  }, [toast, tr, pi.profile])
 
   const name = (p: Project) => (language === 'ar' && p.nameAr ? p.nameAr : p.name)
   const desc = (p: Project) => (language === 'ar' && p.descriptionAr ? p.descriptionAr : p.description)
@@ -333,6 +358,10 @@ function EtaApp() {
                         {FIELDS.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <label className="text-sm font-medium flex items-center gap-2"><Bookmark className="h-4 w-4" />{tr('savedOnly')}</label>
+                    <Switch checked={savedOnly} onCheckedChange={setSavedOnly} />
                   </div>
                   <div className="pt-4 border-t border-border/50">
                     <p className="text-xs text-muted-foreground mb-2">{tr('quickActions')}</p>
@@ -457,13 +486,13 @@ function EtaApp() {
             {loadingProjects ? (
               <div className="space-y-4">{[0, 1, 2].map((i) => <ProjectSkeleton key={i} />)}</div>
             ) : filteredProjects.length === 0 ? (
-              <div className="text-center py-12"><p className="text-muted-foreground">{tr('noProjects')}</p></div>
+              <div className="text-center py-12"><p className="text-muted-foreground">{savedOnly ? tr('savedEmpty') : tr('noProjects')}</p></div>
             ) : (
               filteredProjects.map((project) => (
                 <ProjectCard key={project.id} project={project} displayName={name(project)} displayDesc={desc(project)}
                   liked={pi.myLikes.has(project.id)} following={pi.myFollows.has(project.id)}
                   onLike={() => handleLike(project)} onFollow={() => handleFollow(project)}
-                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} onAuthor={() => openAuthor(project.author)} tr={tr} />
+                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} onAuthor={() => openAuthor(project.author)} saved={saved.has(project.id)} onSave={() => toggleSave(project)} tr={tr} />
               ))
             )}
           </TabsContent>
@@ -503,7 +532,7 @@ function EtaApp() {
                 <ProjectCard key={project.id} project={project} displayName={name(project)} displayDesc={desc(project)}
                   liked={pi.myLikes.has(project.id)} following={pi.myFollows.has(project.id)}
                   onLike={() => handleLike(project)} onFollow={() => handleFollow(project)}
-                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} onAuthor={() => openAuthor(project.author)} tr={tr} />
+                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} onAuthor={() => openAuthor(project.author)} saved={saved.has(project.id)} onSave={() => toggleSave(project)} tr={tr} />
               ))
             )}
           </TabsContent>
@@ -600,6 +629,8 @@ function EtaApp() {
         onShare={handleShare}
         onSelect={(p) => openVideo(p)}
         onAuthor={(author) => openAuthor(author)}
+        saved={selectedProject ? saved.has(selectedProject.id) : false}
+        onSave={(p) => toggleSave(p)}
       />
 
       <ProfileDialog
@@ -629,6 +660,7 @@ function EtaApp() {
       />
 
       <TranslateEngineMount />
+      <SwRegister />
       <Toaster />
     </div>
   )
@@ -667,9 +699,10 @@ function NavButton({ active, icon, label, onClick }: { active: boolean; icon: Re
   )
 }
 
-function ProjectCard({ project, displayName, displayDesc, liked, following, onLike, onFollow, onShare, onWatch, onAuthor, tr }: {
+function ProjectCard({ project, displayName, displayDesc, liked, following, onLike, onFollow, onShare, onWatch, onAuthor, saved, onSave, tr }: {
   project: Project; displayName: string; displayDesc: string | null; liked: boolean; following: boolean
   onLike: () => void; onFollow: () => void; onShare: () => void; onWatch: () => void; onAuthor: () => void
+  saved: boolean; onSave: () => void
   tr: (k: Parameters<typeof t>[1]) => string
 }) {
   return (
@@ -689,7 +722,12 @@ function ProjectCard({ project, displayName, displayDesc, liked, following, onLi
               <p className="text-xs text-muted-foreground">{project.field}</p>
             </div>
           </div>
-          <Badge variant="outline" className={getClassificationColor(project.classification)}>{project.classification}</Badge>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button variant="ghost" size="icon" className="h-7 w-7 bg-transparent" aria-label={tr('save')} onClick={onSave}>
+              <Bookmark className={`h-4 w-4 ${saved ? 'fill-accent text-accent' : 'text-muted-foreground'}`} />
+            </Button>
+            <Badge variant="outline" className={getClassificationColor(project.classification)}>{project.classification}</Badge>
+          </div>
         </div>
       </CardHeader>
 

@@ -31,6 +31,21 @@ repo and what you (the founder) still need to do in the Pi Developer Console.
 - **Uniqueness:** sustainability-metric showcase + an autonomous "Radar" that continuously surfaces global innovations in the field.
 - **Retention:** follow feed, likes, personalized Following tab, founder-curated classifications.
 
+## Mainnet Listing compliance (from the official 7 criteria)
+
+Source: https://developers.minepi.com/docs/build-first-app/MainnetListing
+
+| Mainnet rule | Eta status |
+|---|---|
+| Fully functional app, clean professional UI | ✅ polished, all controls work |
+| Complete developer KYC | ⚠️ you — in the Developer Portal |
+| No trademark/branding violations (no "pi" domain, not Pi's logo/colors) | ✅ name "Eta", original leaf logo, periwinkle theme (not Pi's brand) |
+| Pi Authentication only (no email/third-party login) | ✅ Pi Sign-in only |
+| Pi-only transactions (no fiat/other tokens) | ✅ zero financial transactions |
+| Avoid redirecting users to external sites | ⚠️ the optional **Radar** links to source articles (opt-in, clearly marked “external”). Core app is fully in-app. Remove/adjust if a reviewer objects |
+| Collect minimal data (no email/phone) | ✅ only Pi username + uid + content |
+| Let non-Pioneers browse before auth (PiNet) | ✅ browsing works without sign-in; auth is optional/auto |
+
 ## Steps only you can do
 1. **Register:** Pi Developer Web Console → Hackathon tab → register all team members (https://developers.minepi.com/).
 2. **Database:** approve creating/activating the Eta Supabase project, then I apply the schema + Edge Functions (minutes).

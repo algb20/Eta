@@ -164,6 +164,13 @@ export const dictionary = {
     waterTotal: "Water saved",
     energyTotal: "Energy generated",
     litres: "litres",
+    saved: "Saved",
+    savedOnly: "Saved only",
+    save: "Save",
+    savedToast: "Saved to your list",
+    removedToast: "Removed from saved",
+    savedEmpty: "You haven't saved any innovations yet.",
+    externalSource: "Opens the original source",
   },
   ar: {
     tagline: "مركز ابتكارات Pi",
@@ -312,6 +319,13 @@ export const dictionary = {
     waterTotal: "الماء الموفَّر",
     energyTotal: "الطاقة المولَّدة",
     litres: "لتر",
+    saved: "المحفوظة",
+    savedOnly: "المحفوظة فقط",
+    save: "حفظ",
+    savedToast: "أُضيف إلى قائمتك",
+    removedToast: "أُزيل من المحفوظة",
+    savedEmpty: "لم تحفظ أي ابتكارات بعد.",
+    externalSource: "يفتح المصدر الأصلي",
   },
 } as const
 

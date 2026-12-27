@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Progress } from "@/components/ui/progress"
 import { Card, CardContent } from "@/components/ui/card"
-import { Shield, Heart, Share2, PlayCircle, FlaskConical, Leaf, Droplets, Zap, Eye, FileText } from "lucide-react"
+import { Shield, Heart, Share2, PlayCircle, FlaskConical, Leaf, Droplets, Zap, Eye, FileText, Bookmark } from "lucide-react"
 import { usePi } from "@/components/pi-provider"
 import type { Project } from "@/lib/api"
 import { t, type Lang } from "@/lib/i18n"
@@ -20,7 +20,7 @@ const classColor = (c: string) =>
 
 const initials = (n: string) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
 
-export function ProjectDetail({ project, allProjects, language, onClose, onLike, onFollow, onShare, onSelect, onAuthor }: {
+export function ProjectDetail({ project, allProjects, language, onClose, onLike, onFollow, onShare, onSelect, onAuthor, saved, onSave }: {
   project: Project | null
   allProjects: Project[]
   language: Lang
@@ -30,6 +30,8 @@ export function ProjectDetail({ project, allProjects, language, onClose, onLike,
   onShare: (p: Project) => void
   onSelect: (p: Project) => void
   onAuthor: (author: string) => void
+  saved: boolean
+  onSave: (p: Project) => void
 }) {
   const pi = usePi()
   const tr = (k: Parameters<typeof t>[1]) => t(language, k)
@@ -67,7 +69,12 @@ export function ProjectDetail({ project, allProjects, language, onClose, onLike,
               <p className="text-xs text-muted-foreground">{project.field} · {project.stage}</p>
             </div>
           </div>
-          <Badge variant="outline" className={classColor(project.classification)}>{project.classification}</Badge>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button variant="ghost" size="icon" className="h-8 w-8 bg-transparent" aria-label={tr("save")} onClick={() => onSave(project)}>
+              <Bookmark className={`h-4 w-4 ${saved ? "fill-accent text-accent" : "text-muted-foreground"}`} />
+            </Button>
+            <Badge variant="outline" className={classColor(project.classification)}>{project.classification}</Badge>
+          </div>
         </div>
 
         {/* Title + description */}
