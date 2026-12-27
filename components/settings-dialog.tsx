@@ -99,6 +99,11 @@ export function SettingsDialog({ open, onOpenChange, language, currentLang, onOp
               <span className="text-muted-foreground">{tr("version")}</span>
               <span className="font-mono text-muted-foreground">v{APP.version}</span>
             </div>
+            <div className="flex items-center gap-3 text-xs pt-1">
+              <a href="/privacy/" className="text-accent hover:underline">{tr("privacy")}</a>
+              <span className="text-muted-foreground">·</span>
+              <a href="/terms/" className="text-accent hover:underline">{tr("terms")}</a>
+            </div>
           </section>
         </div>
       </DialogContent>
