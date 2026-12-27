@@ -25,6 +25,7 @@ import { RadarFeed } from '@/components/radar-feed'
 import { SettingsDialog } from '@/components/settings-dialog'
 import { ProjectDetail } from '@/components/project-detail'
 import { ProfileDialog } from '@/components/profile-dialog'
+import { ImpactDashboard } from '@/components/impact-dashboard'
 import { PiProvider, usePi } from '@/components/pi-provider'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { TranslateEngineMount, storedLang } from '@/components/translate-engine'
@@ -69,6 +70,7 @@ function EtaApp() {
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showMarketing, setShowMarketing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showImpact, setShowImpact] = useState(false)
 
   const [projects, setProjects] = useState<Project[]>([])
   const [stats, setStats] = useState<PlatformStats | null>(null)
@@ -119,11 +121,11 @@ function EtaApp() {
   backState.current = {
     overlayOpen:
       selectedProject !== null || selectedAuthor !== null || showAdmin || showUpload || showTeamWorkspace ||
-      showMarketing || showOnboarding || filtersOpen || showSettings,
+      showMarketing || showOnboarding || filtersOpen || showSettings || showImpact,
     closeAll: () => {
       setSelectedProject(null); setSelectedAuthor(null); setShowAdmin(false); setShowUpload(false)
       setShowTeamWorkspace(false); setShowMarketing(false); setShowOnboarding(false)
-      setFiltersOpen(false); setShowSettings(false)
+      setFiltersOpen(false); setShowSettings(false); setShowImpact(false)
     },
     tab: activeTab,
   }
@@ -572,6 +574,22 @@ function EtaApp() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={showImpact} onOpenChange={setShowImpact}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{tr('impactTitle')}</DialogTitle>
+            <DialogDescription>{tr('impactSub')}</DialogDescription>
+          </DialogHeader>
+          <ImpactDashboard
+            projects={projects}
+            stats={stats}
+            language={language}
+            isAdmin={pi.isAdmin}
+            onOpenAdmin={() => { setShowImpact(false); if (pi.isAdmin) setShowAdmin(true) }}
+          />
+        </DialogContent>
+      </Dialog>
+
       <ProjectDetail
         project={selectedProject}
         allProjects={projects}
@@ -596,7 +614,7 @@ function EtaApp() {
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/98 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 shadow-lg">
         <div className="grid grid-cols-4 gap-1 px-2 py-2.5">
           <NavButton active={activeTab === 'discover'} icon={<Home className="h-5 w-5" />} label={tr('home')} onClick={() => { setActiveTab('discover'); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
-          <NavButton active={showAdmin} icon={<BarChart3 className="h-5 w-5" />} label={tr('analytics')} onClick={() => { if (pi.isAdmin) setShowAdmin(true); else toast({ title: tr('signInRequired') }) }} />
+          <NavButton active={showImpact} icon={<BarChart3 className="h-5 w-5" />} label={tr('analytics')} onClick={() => setShowImpact(true)} />
           <NavButton active={showTeamWorkspace} icon={<Users className="h-5 w-5" />} label={tr('teams')} onClick={() => setShowTeamWorkspace(true)} />
           <NavButton active={showUpload} icon={<Upload className="h-5 w-5" />} label={tr('upload')} onClick={() => setShowUpload(true)} />
         </div>
