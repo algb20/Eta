@@ -20,7 +20,7 @@ const classColor = (c: string) =>
 
 const initials = (n: string) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
 
-export function ProjectDetail({ project, allProjects, language, onClose, onLike, onFollow, onShare, onSelect }: {
+export function ProjectDetail({ project, allProjects, language, onClose, onLike, onFollow, onShare, onSelect, onAuthor }: {
   project: Project | null
   allProjects: Project[]
   language: Lang
@@ -29,6 +29,7 @@ export function ProjectDetail({ project, allProjects, language, onClose, onLike,
   onFollow: (p: Project) => void
   onShare: (p: Project) => void
   onSelect: (p: Project) => void
+  onAuthor: (author: string) => void
 }) {
   const pi = usePi()
   const tr = (k: Parameters<typeof t>[1]) => t(language, k)
@@ -53,14 +54,14 @@ export function ProjectDetail({ project, allProjects, language, onClose, onLike,
 
         {/* Author + classification */}
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 cursor-pointer" onClick={() => onAuthor(project.author)}>
             <Avatar className="h-11 w-11 border border-border">
               <AvatarImage src={project.authorAvatar || undefined} alt={project.author} />
               <AvatarFallback>{initials(project.author)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <p className="text-sm font-medium truncate">{project.author}</p>
+                <p className="text-sm font-medium truncate hover:text-accent transition-colors">{project.author}</p>
                 {project.verified && <Shield className="h-3.5 w-3.5 text-accent flex-shrink-0" />}
               </div>
               <p className="text-xs text-muted-foreground">{project.field} · {project.stage}</p>

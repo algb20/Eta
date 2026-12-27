@@ -24,6 +24,7 @@ import { MarketingIntelligence } from '@/components/marketing-intelligence'
 import { RadarFeed } from '@/components/radar-feed'
 import { SettingsDialog } from '@/components/settings-dialog'
 import { ProjectDetail } from '@/components/project-detail'
+import { ProfileDialog } from '@/components/profile-dialog'
 import { PiProvider, usePi } from '@/components/pi-provider'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { TranslateEngineMount, storedLang } from '@/components/translate-engine'
@@ -64,6 +65,7 @@ function EtaApp() {
   const [showTeamWorkspace, setShowTeamWorkspace] = useState(false)
   const [showUpload, setShowUpload] = useState(false)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  const [selectedAuthor, setSelectedAuthor] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showMarketing, setShowMarketing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -116,10 +118,10 @@ function EtaApp() {
   const backState = useRef({ overlayOpen: false, closeAll: () => {}, tab: 'discover' })
   backState.current = {
     overlayOpen:
-      selectedProject !== null || showAdmin || showUpload || showTeamWorkspace ||
+      selectedProject !== null || selectedAuthor !== null || showAdmin || showUpload || showTeamWorkspace ||
       showMarketing || showOnboarding || filtersOpen || showSettings,
     closeAll: () => {
-      setSelectedProject(null); setShowAdmin(false); setShowUpload(false)
+      setSelectedProject(null); setSelectedAuthor(null); setShowAdmin(false); setShowUpload(false)
       setShowTeamWorkspace(false); setShowMarketing(false); setShowOnboarding(false)
       setFiltersOpen(false); setShowSettings(false)
     },
@@ -230,9 +232,16 @@ function EtaApp() {
   }, [toast, tr, pi.profile])
 
   const openVideo = useCallback((project: Project) => {
+    setSelectedAuthor(null)
     setSelectedProject(project)
     incrementView(project.id)
     logEvent('project_view', { projectId: project.id }, pi.profile?.pi_uid)
+  }, [pi.profile])
+
+  const openAuthor = useCallback((author: string) => {
+    setSelectedProject(null)
+    setSelectedAuthor(author)
+    logEvent('author_view', { author }, pi.profile?.pi_uid)
   }, [pi.profile])
 
   const name = (p: Project) => (language === 'ar' && p.nameAr ? p.nameAr : p.name)
@@ -286,7 +295,7 @@ function EtaApp() {
                 <span className="text-xs font-medium max-w-[80px] truncate">{pi.profile.username}</span>
               </div>
             )}
-            <Button variant="ghost" size="icon" onClick={() => setShowOnboarding(true)} className="bg-transparent">
+            <Button variant="ghost" size="icon" aria-label={tr('about')} onClick={() => setShowOnboarding(true)} className="bg-transparent">
               <HelpCircle className="h-5 w-5" />
             </Button>
 
@@ -294,7 +303,7 @@ function EtaApp() {
 
             <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="bg-transparent"><Filter className="h-5 w-5" /></Button>
+                <Button variant="ghost" size="icon" aria-label={tr('filtersSorting')} className="bg-transparent"><Filter className="h-5 w-5" /></Button>
               </SheetTrigger>
               <SheetContent side={direction === 'rtl' ? 'left' : 'right'}>
                 <SheetHeader>
@@ -350,7 +359,7 @@ function EtaApp() {
               </SheetContent>
             </Sheet>
 
-            <Button variant="ghost" size="icon" className="bg-transparent" onClick={() => setShowSettings(true)}><Settings className="h-5 w-5" /></Button>
+            <Button variant="ghost" size="icon" aria-label={tr('settings')} className="bg-transparent" onClick={() => setShowSettings(true)}><Settings className="h-5 w-5" /></Button>
           </div>
         </div>
 
@@ -452,7 +461,7 @@ function EtaApp() {
                 <ProjectCard key={project.id} project={project} displayName={name(project)} displayDesc={desc(project)}
                   liked={pi.myLikes.has(project.id)} following={pi.myFollows.has(project.id)}
                   onLike={() => handleLike(project)} onFollow={() => handleFollow(project)}
-                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} tr={tr} />
+                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} onAuthor={() => openAuthor(project.author)} tr={tr} />
               ))
             )}
           </TabsContent>
@@ -492,7 +501,7 @@ function EtaApp() {
                 <ProjectCard key={project.id} project={project} displayName={name(project)} displayDesc={desc(project)}
                   liked={pi.myLikes.has(project.id)} following={pi.myFollows.has(project.id)}
                   onLike={() => handleLike(project)} onFollow={() => handleFollow(project)}
-                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} tr={tr} />
+                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} onAuthor={() => openAuthor(project.author)} tr={tr} />
               ))
             )}
           </TabsContent>
@@ -501,6 +510,21 @@ function EtaApp() {
             <RadarFeed language={language} />
           </TabsContent>
         </Tabs>
+
+        {/* Footer */}
+        <footer className="pt-6 pb-2 text-center space-y-2">
+          <div className="flex items-center justify-center gap-2 text-muted-foreground">
+            <Leaf className="h-4 w-4 text-accent" />
+            <span className="text-sm font-semibold">Eta</span>
+            <span className="text-[10px]">v1.0.0</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">{tr('footerTagline')}</p>
+          <div className="flex items-center justify-center gap-3 text-xs">
+            <a href="/privacy/" className="text-accent hover:underline">{tr('privacy')}</a>
+            <span className="text-muted-foreground">·</span>
+            <a href="/terms/" className="text-accent hover:underline">{tr('terms')}</a>
+          </div>
+        </footer>
       </main>
 
       {/* Dialogs */}
@@ -556,7 +580,16 @@ function EtaApp() {
         onLike={handleLike}
         onFollow={handleFollow}
         onShare={handleShare}
-        onSelect={(p) => { setSelectedProject(p); incrementView(p.id); logEvent('project_view', { projectId: p.id }, pi.profile?.pi_uid) }}
+        onSelect={(p) => openVideo(p)}
+        onAuthor={(author) => openAuthor(author)}
+      />
+
+      <ProfileDialog
+        author={selectedAuthor}
+        allProjects={projects}
+        language={language}
+        onClose={() => setSelectedAuthor(null)}
+        onSelectProject={(p) => openVideo(p)}
       />
 
       {/* Bottom nav */}
@@ -616,23 +649,23 @@ function NavButton({ active, icon, label, onClick }: { active: boolean; icon: Re
   )
 }
 
-function ProjectCard({ project, displayName, displayDesc, liked, following, onLike, onFollow, onShare, onWatch, tr }: {
+function ProjectCard({ project, displayName, displayDesc, liked, following, onLike, onFollow, onShare, onWatch, onAuthor, tr }: {
   project: Project; displayName: string; displayDesc: string | null; liked: boolean; following: boolean
-  onLike: () => void; onFollow: () => void; onShare: () => void; onWatch: () => void
+  onLike: () => void; onFollow: () => void; onShare: () => void; onWatch: () => void; onAuthor: () => void
   tr: (k: Parameters<typeof t>[1]) => string
 }) {
   return (
     <Card className="overflow-hidden hover:border-accent/50 transition-all hover:shadow-lg duration-300">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer" onClick={onAuthor}>
             <Avatar className="h-10 w-10 border border-border">
               <AvatarImage src={project.authorAvatar || undefined} alt={project.author} />
               <AvatarFallback>{initials(project.author)}</AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <p className="text-sm font-medium truncate">{project.author}</p>
+                <p className="text-sm font-medium truncate hover:text-accent transition-colors">{project.author}</p>
                 {project.verified && <Shield className="h-3.5 w-3.5 text-accent flex-shrink-0" />}
               </div>
               <p className="text-xs text-muted-foreground">{project.field}</p>
