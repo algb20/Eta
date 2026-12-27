@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Home, Leaf, Settings, Filter, TrendingUp, Shield, FlaskConical, Video, FileText, Users, BarChart3, Lock, Upload, Eye, ArrowUpDown, PlayCircle, Heart, Share2, HelpCircle, Activity, LogOut, Globe, Bookmark } from 'lucide-react'
+import { Search, Home, Leaf, Settings, Filter, TrendingUp, Shield, FlaskConical, Video, FileText, Users, BarChart3, Lock, Upload, Eye, ArrowUpDown, PlayCircle, Heart, Share2, HelpCircle, Activity, LogOut, Globe, Bookmark, GitCompare, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -27,6 +27,7 @@ import { SettingsDialog } from '@/components/settings-dialog'
 import { ProjectDetail } from '@/components/project-detail'
 import { ProfileDialog } from '@/components/profile-dialog'
 import { ImpactDashboard } from '@/components/impact-dashboard'
+import { CompareDialog } from '@/components/compare-dialog'
 import { PiProvider, usePi } from '@/components/pi-provider'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { TranslateEngineMount, storedLang } from '@/components/translate-engine'
@@ -76,6 +77,8 @@ function EtaApp() {
   const [showMarketing, setShowMarketing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showImpact, setShowImpact] = useState(false)
+  const [compareIds, setCompareIds] = useState<string[]>([])
+  const [showCompare, setShowCompare] = useState(false)
 
   const [projects, setProjects] = useState<Project[]>([])
   const [stats, setStats] = useState<PlatformStats | null>(null)
@@ -127,11 +130,11 @@ function EtaApp() {
   backState.current = {
     overlayOpen:
       selectedProject !== null || selectedAuthor !== null || showAdmin || showUpload || showTeamWorkspace ||
-      showMarketing || showOnboarding || filtersOpen || showSettings || showImpact,
+      showMarketing || showOnboarding || filtersOpen || showSettings || showImpact || showCompare,
     closeAll: () => {
       setSelectedProject(null); setSelectedAuthor(null); setShowAdmin(false); setShowUpload(false)
       setShowTeamWorkspace(false); setShowMarketing(false); setShowOnboarding(false)
-      setFiltersOpen(false); setShowSettings(false); setShowImpact(false)
+      setFiltersOpen(false); setShowSettings(false); setShowImpact(false); setShowCompare(false)
     },
     tab: activeTab,
   }
@@ -270,6 +273,19 @@ function EtaApp() {
       return next
     })
   }, [toast, tr, pi.profile])
+
+  const toggleCompare = useCallback((project: Project) => {
+    setCompareIds((prev) => {
+      if (prev.includes(project.id)) return prev.filter((x) => x !== project.id)
+      if (prev.length >= 3) { toast({ title: tr('compareHint') }); return prev }
+      return [...prev, project.id]
+    })
+  }, [toast, tr])
+
+  const compareProjects = useMemo(
+    () => compareIds.map((id) => projects.find((p) => p.id === id)).filter(Boolean) as Project[],
+    [compareIds, projects],
+  )
 
   const name = (p: Project) => (language === 'ar' && p.nameAr ? p.nameAr : p.name)
   const desc = (p: Project) => (language === 'ar' && p.descriptionAr ? p.descriptionAr : p.description)
@@ -631,6 +647,8 @@ function EtaApp() {
         onAuthor={(author) => openAuthor(author)}
         saved={selectedProject ? saved.has(selectedProject.id) : false}
         onSave={(p) => toggleSave(p)}
+        compareActive={selectedProject ? compareIds.includes(selectedProject.id) : false}
+        onToggleCompare={(p) => toggleCompare(p)}
       />
 
       <ProfileDialog
@@ -640,6 +658,26 @@ function EtaApp() {
         onClose={() => setSelectedAuthor(null)}
         onSelectProject={(p) => openVideo(p)}
       />
+
+      <CompareDialog
+        open={showCompare}
+        onOpenChange={setShowCompare}
+        projects={compareProjects}
+        language={language}
+        onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+      />
+
+      {/* Floating compare bar */}
+      {compareIds.length > 0 && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full border border-border bg-background/95 backdrop-blur-xl px-3 py-2 shadow-lg">
+          <Button size="sm" className="h-8 rounded-full" disabled={compareIds.length < 2} onClick={() => setShowCompare(true)}>
+            <GitCompare className="h-3.5 w-3.5 mr-1.5" />{tr('compare')} ({compareIds.length})
+          </Button>
+          <Button variant="ghost" size="icon" className="h-7 w-7 bg-transparent" aria-label={tr('clear')} onClick={() => setCompareIds([])}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
 
       {/* Bottom nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/98 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 shadow-lg">

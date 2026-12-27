@@ -187,6 +187,13 @@ export const dictionary = {
     topContributors: "Top contributors",
     shareQr: "Share via QR",
     scanToOpen: "Scan to open this innovation in the Pi Browser",
+    compare: "Compare",
+    addToCompare: "Add to compare",
+    inCompare: "In comparison",
+    compareTitle: "Compare innovations",
+    compareHint: "Add 2–3 innovations to compare them side by side.",
+    clear: "Clear",
+    metric: "Metric",
   },
   ar: {
     tagline: "مركز ابتكارات Pi",
@@ -358,6 +365,13 @@ export const dictionary = {
     topContributors: "أبرز المساهمين",
     shareQr: "مشاركة برمز QR",
     scanToOpen: "امسح الرمز لفتح هذا الابتكار في متصفّح Pi",
+    compare: "مقارنة",
+    addToCompare: "أضف للمقارنة",
+    inCompare: "في المقارنة",
+    compareTitle: "مقارنة الابتكارات",
+    compareHint: "أضف ٢–٣ ابتكارات لمقارنتها جنباً إلى جنب.",
+    clear: "مسح",
+    metric: "المقياس",
   },
 } as const
 

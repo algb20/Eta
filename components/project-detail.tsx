@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Progress } from "@/components/ui/progress"
 import { Card, CardContent } from "@/components/ui/card"
-import { Shield, Heart, Share2, PlayCircle, FlaskConical, Leaf, Droplets, Zap, Eye, FileText, Bookmark, QrCode as QrCodeIcon } from "lucide-react"
+import { Shield, Heart, Share2, PlayCircle, FlaskConical, Leaf, Droplets, Zap, Eye, FileText, Bookmark, QrCode as QrCodeIcon, GitCompare } from "lucide-react"
 import { usePi } from "@/components/pi-provider"
 import { QrCode } from "@/components/qr-code"
 import type { Project } from "@/lib/api"
@@ -22,7 +22,7 @@ const classColor = (c: string) =>
 
 const initials = (n: string) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
 
-export function ProjectDetail({ project, allProjects, language, onClose, onLike, onFollow, onShare, onSelect, onAuthor, saved, onSave }: {
+export function ProjectDetail({ project, allProjects, language, onClose, onLike, onFollow, onShare, onSelect, onAuthor, saved, onSave, compareActive, onToggleCompare }: {
   project: Project | null
   allProjects: Project[]
   language: Lang
@@ -34,6 +34,8 @@ export function ProjectDetail({ project, allProjects, language, onClose, onLike,
   onAuthor: (author: string) => void
   saved: boolean
   onSave: (p: Project) => void
+  compareActive: boolean
+  onToggleCompare: (p: Project) => void
 }) {
   const pi = usePi()
   const tr = (k: Parameters<typeof t>[1]) => t(language, k)
@@ -155,9 +157,14 @@ export function ProjectDetail({ project, allProjects, language, onClose, onLike,
 
         {/* Share via QR */}
         <div className="flex flex-col items-center gap-2">
-          <Button variant="ghost" size="sm" className="bg-transparent text-xs" onClick={() => setShowQr((v) => !v)}>
-            <QrCodeIcon className="h-3.5 w-3.5 mr-1.5" />{tr("shareQr")}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" className="bg-transparent text-xs" onClick={() => setShowQr((v) => !v)}>
+              <QrCodeIcon className="h-3.5 w-3.5 mr-1.5" />{tr("shareQr")}
+            </Button>
+            <Button variant="ghost" size="sm" className={`bg-transparent text-xs ${compareActive ? "text-accent" : ""}`} onClick={() => onToggleCompare(project)}>
+              <GitCompare className="h-3.5 w-3.5 mr-1.5" />{compareActive ? tr("inCompare") : tr("addToCompare")}
+            </Button>
+          </div>
           {showQr && (
             <div className="flex flex-col items-center gap-2 pb-1">
               <QrCode value={link} />
