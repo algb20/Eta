@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/hooks/use-toast'
 import { Toaster } from '@/components/ui/toaster'
 import { AdminDashboard } from '@/components/admin-dashboard'
@@ -22,6 +23,7 @@ import { OnboardingHelp } from '@/components/onboarding-help'
 import { MarketingIntelligence } from '@/components/marketing-intelligence'
 import { RadarFeed } from '@/components/radar-feed'
 import { SettingsDialog } from '@/components/settings-dialog'
+import { ProjectDetail } from '@/components/project-detail'
 import { PiProvider, usePi } from '@/components/pi-provider'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { TranslateEngineMount, storedLang } from '@/components/translate-engine'
@@ -97,6 +99,16 @@ function EtaApp() {
     loadProjects()
     logEvent('page_view', { path: '/' })
   }, [loadProjects])
+
+  // Open a project directly from a shared deep link (/?project=<id>).
+  const deepLinkDone = useRef(false)
+  useEffect(() => {
+    if (deepLinkDone.current || projects.length === 0 || typeof window === 'undefined') return
+    const pid = new URLSearchParams(window.location.search).get('project')
+    if (!pid) return
+    const p = projects.find((x) => x.id === pid)
+    if (p) { deepLinkDone.current = true; setSelectedProject(p); incrementView(p.id) }
+  }, [projects])
 
   // -------- Hardware / browser BACK button handling -----------------------
   // Prevents the Pi Browser back button from exiting the app: it closes any
@@ -432,7 +444,7 @@ function EtaApp() {
 
           <TabsContent value="discover" className="mt-4 space-y-4">
             {loadingProjects ? (
-              <div className="text-center py-12 text-muted-foreground">{tr('loadingProjects')}</div>
+              <div className="space-y-4">{[0, 1, 2].map((i) => <ProjectSkeleton key={i} />)}</div>
             ) : filteredProjects.length === 0 ? (
               <div className="text-center py-12"><p className="text-muted-foreground">{tr('noProjects')}</p></div>
             ) : (
@@ -536,32 +548,16 @@ function EtaApp() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={selectedProject !== null} onOpenChange={() => setSelectedProject(null)}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{tr('projectVideo')}</DialogTitle>
-            <DialogDescription>{selectedProject ? name(selectedProject) : tr('watchInnovation')}</DialogDescription>
-          </DialogHeader>
-          <div className="aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center">
-            {selectedProject?.videoUrl && /^https:\/\//i.test(selectedProject.videoUrl) ? (
-              <iframe
-                src={selectedProject.videoUrl}
-                className="w-full h-full"
-                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
-                referrerPolicy="no-referrer"
-                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                title={selectedProject.name}
-              />
-            ) : (
-              <div className="text-center space-y-2 p-6">
-                <PlayCircle className="h-16 w-16 mx-auto text-accent" />
-                <p className="text-sm text-muted-foreground">{tr('noVideo')}</p>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ProjectDetail
+        project={selectedProject}
+        allProjects={projects}
+        language={language}
+        onClose={() => setSelectedProject(null)}
+        onLike={handleLike}
+        onFollow={handleFollow}
+        onShare={handleShare}
+        onSelect={(p) => { setSelectedProject(p); incrementView(p.id); logEvent('project_view', { projectId: p.id }, pi.profile?.pi_uid) }}
+      />
 
       {/* Bottom nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/98 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 shadow-lg">
@@ -648,7 +644,7 @@ function ProjectCard({ project, displayName, displayDesc, liked, following, onLi
 
       <CardContent className="space-y-3">
         <div>
-          <CardTitle className="text-base mb-1.5">{displayName}</CardTitle>
+          <CardTitle className="text-base mb-1.5 cursor-pointer hover:text-accent transition-colors" onClick={onWatch}>{displayName}</CardTitle>
           <CardDescription className="text-sm leading-relaxed">{displayDesc}</CardDescription>
         </div>
         <div className="flex items-center gap-2">
@@ -705,6 +701,38 @@ function Metric({ color, value, unit }: { color: string; value: string; unit: st
       <Leaf className={`h-3.5 w-3.5 ${color}`} />
       <span className="text-xs"><span className={`font-medium ${color}`}>{value}</span><span className="text-muted-foreground ml-0.5">{unit}</span></span>
     </div>
+  )
+}
+
+function ProjectSkeleton() {
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="pb-3">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-10 w-10 rounded-full" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+          <Skeleton className="h-5 w-16 rounded-full" />
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-3 w-full" />
+        <Skeleton className="h-3 w-5/6" />
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <Skeleton className="h-6 w-full" />
+          <Skeleton className="h-6 w-full" />
+        </div>
+      </CardContent>
+      <CardFooter className="pt-0 pb-4">
+        <div className="flex gap-2 w-full">
+          <Skeleton className="h-8 flex-1" />
+          <Skeleton className="h-8 flex-1" />
+        </div>
+      </CardFooter>
+    </Card>
   )
 }
 

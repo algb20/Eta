@@ -137,6 +137,16 @@ export const dictionary = {
     refresh: "Refresh",
     addAsProject: "Add as project",
     points: "points",
+    // Project detail
+    aboutProject: "About this innovation",
+    impactMetrics: "Impact & sustainability",
+    environmentalImpact: "Environmental impact",
+    similar: "Similar innovations",
+    noSimilar: "No similar innovations yet.",
+    views: "views",
+    watchDemo: "Watch demo",
+    details: "Details",
+    byAuthor: "by",
   },
   ar: {
     tagline: "مركز ابتكارات Pi",
@@ -259,6 +269,15 @@ export const dictionary = {
     refresh: "تحديث",
     addAsProject: "إضافة كمشروع",
     points: "نقطة",
+    aboutProject: "نبذة عن الابتكار",
+    impactMetrics: "الأثر والاستدامة",
+    environmentalImpact: "الأثر البيئي",
+    similar: "ابتكارات مشابهة",
+    noSimilar: "لا توجد ابتكارات مشابهة بعد.",
+    views: "مشاهدة",
+    watchDemo: "مشاهدة العرض",
+    details: "التفاصيل",
+    byAuthor: "بواسطة",
   },
 } as const
 
