@@ -293,7 +293,8 @@ function EtaApp() {
   const totalCarbon = stats?.co2Saved ?? 0
 
   return (
-    <div className="min-h-screen bg-background pb-24" dir={direction}>
+    <div className="min-h-screen bg-muted/40 flex justify-center" dir={direction}>
+      <div className="relative w-full max-w-md bg-background min-h-screen pb-24 shadow-xl sm:border-x border-border/60">
       {/* Auth banner */}
       {!pi.isAuthenticated && (
         <Alert className="m-4 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 border-primary/30 shadow-sm">
@@ -680,7 +681,7 @@ function EtaApp() {
       )}
 
       {/* Bottom nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/98 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 shadow-lg">
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-50 border-t border-border bg-background/98 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 shadow-lg">
         <div className="grid grid-cols-4 gap-1 px-2 py-2.5">
           <NavButton active={activeTab === 'discover'} icon={<Home className="h-5 w-5" />} label={tr('home')} onClick={() => { setActiveTab('discover'); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
           <NavButton active={showImpact} icon={<BarChart3 className="h-5 w-5" />} label={tr('analytics')} onClick={() => setShowImpact(true)} />
@@ -700,6 +701,7 @@ function EtaApp() {
       <TranslateEngineMount />
       <SwRegister />
       <Toaster />
+      </div>
     </div>
   )
 }
