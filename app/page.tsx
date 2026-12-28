@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, Home, Leaf, Settings, Filter, TrendingUp, Shield, FlaskConical, Video, FileText, Users, BarChart3, Languages, Lock, Upload, Eye, ArrowUpDown, PlayCircle, Heart, Share2, HelpCircle, Activity, LogOut } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Search, Home, Leaf, Settings, Filter, TrendingUp, Shield, FlaskConical, Video, FileText, Users, BarChart3, Lock, Upload, Eye, ArrowUpDown, PlayCircle, Heart, Share2, HelpCircle, Activity, LogOut, Globe, Bookmark, GitCompare, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +13,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
 import { Toaster } from '@/components/ui/toaster'
 import { AdminDashboard } from '@/components/admin-dashboard'
@@ -20,9 +22,20 @@ import { ProjectUpload } from '@/components/project-upload'
 import { TeamWorkspace } from '@/components/team-workspace'
 import { OnboardingHelp } from '@/components/onboarding-help'
 import { MarketingIntelligence } from '@/components/marketing-intelligence'
+import { RadarFeed } from '@/components/radar-feed'
+import { SettingsDialog } from '@/components/settings-dialog'
+import { ProjectDetail } from '@/components/project-detail'
+import { ProfileDialog } from '@/components/profile-dialog'
+import { ImpactDashboard } from '@/components/impact-dashboard'
+import { CompareDialog } from '@/components/compare-dialog'
 import { PiProvider, usePi } from '@/components/pi-provider'
+import { LanguageSwitcher } from '@/components/language-switcher'
+import { TranslateEngineMount, storedLang } from '@/components/translate-engine'
+import { SwRegister } from '@/components/sw-register'
 import { FIELDS } from '@/lib/config'
-import { dir, t, type Lang } from '@/lib/i18n'
+import { t, type Lang } from '@/lib/i18n'
+import { dictLangFor, isRtl } from '@/lib/languages'
+import { getSaved, persistSaved } from '@/lib/saved'
 import {
   getProjects, getPlatformStats, logEvent, incrementView, toggleLike, toggleFollow,
   type Project, type PlatformStats,
@@ -44,17 +57,28 @@ function EtaApp() {
   const { toast } = useToast()
   const pi = usePi()
 
+  const [currentLang, setCurrentLang] = useState<string>('en')
+  const language: Lang = dictLangFor(currentLang)
+  const direction: 'rtl' | 'ltr' = isRtl(currentLang) ? 'rtl' : 'ltr'
+
   const [activeTab, setActiveTab] = useState('discover')
   const [searchQuery, setSearchQuery] = useState('')
   const [filterField, setFilterField] = useState('all')
+  const [savedOnly, setSavedOnly] = useState(false)
+  const [saved, setSaved] = useState<Set<string>>(new Set())
   const [sortBy, setSortBy] = useState<'impact' | 'sustainability' | 'reliability'>('impact')
-  const [language, setLanguage] = useState<Lang>('en')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)
   const [showTeamWorkspace, setShowTeamWorkspace] = useState(false)
   const [showUpload, setShowUpload] = useState(false)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  const [selectedAuthor, setSelectedAuthor] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showMarketing, setShowMarketing] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
+  const [showImpact, setShowImpact] = useState(false)
+  const [compareIds, setCompareIds] = useState<string[]>([])
+  const [showCompare, setShowCompare] = useState(false)
 
   const [projects, setProjects] = useState<Project[]>([])
   const [stats, setStats] = useState<PlatformStats | null>(null)
@@ -62,18 +86,19 @@ function EtaApp() {
 
   const tr = useCallback((k: Parameters<typeof t>[1]) => t(language, k), [language])
 
-  // First-run onboarding.
+  // Restore persisted language + first-run onboarding.
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (!localStorage.getItem('eta_onboarded')) setShowOnboarding(true)
+    setCurrentLang(storedLang())
+    setSaved(new Set(getSaved()))
+    if (typeof window !== 'undefined' && !localStorage.getItem('eta_onboarded')) setShowOnboarding(true)
   }, [])
 
-  // Language direction.
+  // Apply language direction to the document.
   useEffect(() => {
     if (typeof document === 'undefined') return
-    document.documentElement.lang = language
-    document.documentElement.dir = dir(language)
-  }, [language])
+    document.documentElement.lang = currentLang
+    document.documentElement.dir = direction
+  }, [currentLang, direction])
 
   const loadProjects = useCallback(async () => {
     setLoadingProjects(true)
@@ -88,13 +113,60 @@ function EtaApp() {
     logEvent('page_view', { path: '/' })
   }, [loadProjects])
 
+  // Open a project directly from a shared deep link (/?project=<id>).
+  const deepLinkDone = useRef(false)
+  useEffect(() => {
+    if (deepLinkDone.current || projects.length === 0 || typeof window === 'undefined') return
+    const pid = new URLSearchParams(window.location.search).get('project')
+    if (!pid) return
+    const p = projects.find((x) => x.id === pid)
+    if (p) { deepLinkDone.current = true; setSelectedProject(p); incrementView(p.id) }
+  }, [projects])
+
+  // -------- Hardware / browser BACK button handling -----------------------
+  // Prevents the Pi Browser back button from exiting the app: it closes any
+  // open overlay, then returns to the home tab, then (double-press) exits.
+  const backState = useRef({ overlayOpen: false, closeAll: () => {}, tab: 'discover' })
+  backState.current = {
+    overlayOpen:
+      selectedProject !== null || selectedAuthor !== null || showAdmin || showUpload || showTeamWorkspace ||
+      showMarketing || showOnboarding || filtersOpen || showSettings || showImpact || showCompare,
+    closeAll: () => {
+      setSelectedProject(null); setSelectedAuthor(null); setShowAdmin(false); setShowUpload(false)
+      setShowTeamWorkspace(false); setShowMarketing(false); setShowOnboarding(false)
+      setFiltersOpen(false); setShowSettings(false); setShowImpact(false); setShowCompare(false)
+    },
+    tab: activeTab,
+  }
+  const lastBackPress = useRef(0)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.history.pushState({ eta: true }, '')
+    const onPop = () => {
+      const s = backState.current
+      if (s.overlayOpen) { s.closeAll(); window.history.pushState({ eta: true }, ''); return }
+      if (s.tab !== 'discover') { setActiveTab('discover'); window.history.pushState({ eta: true }, ''); return }
+      const now = Date.now()
+      if (now - lastBackPress.current < 2000) {
+        window.history.back() // allow the platform to leave the app
+      } else {
+        lastBackPress.current = now
+        toast({ title: t(dictLangFor(storedLang()), 'pressBackAgain') })
+        window.history.pushState({ eta: true }, '')
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const filteredProjects = useMemo(() => {
     const q = searchQuery.toLowerCase()
     return projects
       .filter((p) => {
         const matchesSearch = p.name.toLowerCase().includes(q) || (p.description ?? '').toLowerCase().includes(q) || (p.nameAr ?? '').includes(searchQuery)
         const matchesField = filterField === 'all' || p.field === filterField
-        return matchesSearch && matchesField
+        return matchesSearch && matchesField && (!savedOnly || saved.has(p.id))
       })
       .sort((a, b) => {
         if (sortBy === 'impact') return b.impact - a.impact
@@ -109,37 +181,27 @@ function EtaApp() {
         }
         return rel(b) - rel(a)
       })
-  }, [projects, searchQuery, filterField, sortBy])
+  }, [projects, searchQuery, filterField, sortBy, savedOnly, saved])
 
-  const followingProjects = useMemo(
-    () => projects.filter((p) => pi.myFollows.has(p.id)),
-    [projects, pi.myFollows],
-  )
-
-  const trendingProjects = useMemo(
-    () => [...projects].sort((a, b) => b.likes - a.likes).slice(0, 5),
-    [projects],
-  )
-
-  const handleConnect = useCallback(async () => {
-    await pi.signIn()
-  }, [pi])
-
-  useEffect(() => {
-    if (pi.error) toast({ title: pi.error, variant: 'destructive' })
-  }, [pi.error, toast])
-
-  useEffect(() => {
-    if (pi.isAuthenticated && pi.profile) {
-      logEvent('pi_authentication', { status: 'connected' }, pi.profile.pi_uid)
+  const followingProjects = useMemo(() => projects.filter((p) => pi.myFollows.has(p.id)), [projects, pi.myFollows])
+  const trendingProjects = useMemo(() => {
+    const now = Date.now()
+    const score = (p: Project) => {
+      const ageDays = Math.max(0.5, (now - new Date(p.createdAt).getTime()) / 86400000)
+      return (p.likes * 2 + p.views * 0.1) / Math.pow(ageDays + 1, 0.4)
     }
+    return [...projects].sort((a, b) => score(b) - score(a)).slice(0, 6)
+  }, [projects])
+
+  const handleConnect = useCallback(async () => { await pi.signIn() }, [pi])
+
+  useEffect(() => { if (pi.error) toast({ title: pi.error, variant: 'destructive' }) }, [pi.error, toast])
+  useEffect(() => {
+    if (pi.isAuthenticated && pi.profile) logEvent('pi_authentication', { status: 'connected' }, pi.profile.pi_uid)
   }, [pi.isAuthenticated, pi.profile])
 
   const requireAuth = useCallback(() => {
-    if (!pi.isAuthenticated) {
-      toast({ title: tr('signInRequired') })
-      return false
-    }
+    if (!pi.isAuthenticated) { toast({ title: tr('signInRequired') }); return false }
     return true
   }, [pi.isAuthenticated, toast, tr])
 
@@ -188,10 +250,42 @@ function EtaApp() {
   }, [toast, tr, pi.profile])
 
   const openVideo = useCallback((project: Project) => {
+    setSelectedAuthor(null)
     setSelectedProject(project)
     incrementView(project.id)
     logEvent('project_view', { projectId: project.id }, pi.profile?.pi_uid)
   }, [pi.profile])
+
+  const openAuthor = useCallback((author: string) => {
+    setSelectedProject(null)
+    setSelectedAuthor(author)
+    logEvent('author_view', { author }, pi.profile?.pi_uid)
+  }, [pi.profile])
+
+  const toggleSave = useCallback((project: Project) => {
+    setSaved((prev) => {
+      const next = new Set(prev)
+      const has = next.has(project.id)
+      if (has) next.delete(project.id); else next.add(project.id)
+      persistSaved([...next])
+      toast({ title: has ? tr('removedToast') : tr('savedToast') })
+      logEvent('project_save', { projectId: project.id, saved: !has }, pi.profile?.pi_uid)
+      return next
+    })
+  }, [toast, tr, pi.profile])
+
+  const toggleCompare = useCallback((project: Project) => {
+    setCompareIds((prev) => {
+      if (prev.includes(project.id)) return prev.filter((x) => x !== project.id)
+      if (prev.length >= 3) { toast({ title: tr('compareHint') }); return prev }
+      return [...prev, project.id]
+    })
+  }, [toast, tr])
+
+  const compareProjects = useMemo(
+    () => compareIds.map((id) => projects.find((p) => p.id === id)).filter(Boolean) as Project[],
+    [compareIds, projects],
+  )
 
   const name = (p: Project) => (language === 'ar' && p.nameAr ? p.nameAr : p.name)
   const desc = (p: Project) => (language === 'ar' && p.descriptionAr ? p.descriptionAr : p.description)
@@ -199,7 +293,7 @@ function EtaApp() {
   const totalCarbon = stats?.co2Saved ?? 0
 
   return (
-    <div className="min-h-screen bg-background pb-24" dir={dir(language)}>
+    <div className="min-h-screen bg-background pb-24" dir={direction}>
       {/* Auth banner */}
       {!pi.isAuthenticated && (
         <Alert className="m-4 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 border-primary/30 shadow-sm">
@@ -244,18 +338,17 @@ function EtaApp() {
                 <span className="text-xs font-medium max-w-[80px] truncate">{pi.profile.username}</span>
               </div>
             )}
-            <Button variant="ghost" size="icon" onClick={() => setShowOnboarding(true)} className="bg-transparent">
+            <Button variant="ghost" size="icon" aria-label={tr('about')} onClick={() => setShowOnboarding(true)} className="bg-transparent">
               <HelpCircle className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} className="bg-transparent">
-              <Languages className="h-5 w-5" />
-            </Button>
 
-            <Sheet>
+            <LanguageSwitcher current={currentLang} />
+
+            <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="bg-transparent"><Filter className="h-5 w-5" /></Button>
+                <Button variant="ghost" size="icon" aria-label={tr('filtersSorting')} className="bg-transparent"><Filter className="h-5 w-5" /></Button>
               </SheetTrigger>
-              <SheetContent side={language === 'ar' ? 'left' : 'right'}>
+              <SheetContent side={direction === 'rtl' ? 'left' : 'right'}>
                 <SheetHeader>
                   <SheetTitle>{tr('filtersSorting')}</SheetTitle>
                   <SheetDescription>{tr('advancedOptions')}</SheetDescription>
@@ -282,18 +375,22 @@ function EtaApp() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <label className="text-sm font-medium flex items-center gap-2"><Bookmark className="h-4 w-4" />{tr('savedOnly')}</label>
+                    <Switch checked={savedOnly} onCheckedChange={setSavedOnly} />
+                  </div>
                   <div className="pt-4 border-t border-border/50">
                     <p className="text-xs text-muted-foreground mb-2">{tr('quickActions')}</p>
                     <div className="space-y-2">
-                      <Button variant="outline" size="sm" className="w-full justify-start bg-transparent" onClick={() => setShowUpload(true)}>
+                      <Button variant="outline" size="sm" className="w-full justify-start bg-transparent" onClick={() => { setFiltersOpen(false); setShowUpload(true) }}>
                         <Upload className="h-3.5 w-3.5 mr-2" />{tr('submitProject')}
                       </Button>
                       {pi.isAdmin && (
                         <>
-                          <Button variant="outline" size="sm" className="w-full justify-start bg-transparent" onClick={() => setShowAdmin(true)}>
+                          <Button variant="outline" size="sm" className="w-full justify-start bg-transparent" onClick={() => { setFiltersOpen(false); setShowAdmin(true) }}>
                             <Shield className="h-3.5 w-3.5 mr-2" />{tr('adminDashboard')}
                           </Button>
-                          <Button variant="outline" size="sm" className="w-full justify-start bg-transparent" onClick={() => setShowMarketing(true)}>
+                          <Button variant="outline" size="sm" className="w-full justify-start bg-transparent" onClick={() => { setFiltersOpen(false); setShowMarketing(true) }}>
                             <TrendingUp className="h-3.5 w-3.5 mr-2" />{tr('marketingAI')}
                           </Button>
                         </>
@@ -309,7 +406,7 @@ function EtaApp() {
               </SheetContent>
             </Sheet>
 
-            <Button variant="ghost" size="icon" className="bg-transparent"><Settings className="h-5 w-5" /></Button>
+            <Button variant="ghost" size="icon" aria-label={tr('settings')} className="bg-transparent" onClick={() => setShowSettings(true)}><Settings className="h-5 w-5" /></Button>
           </div>
         </div>
 
@@ -333,7 +430,6 @@ function EtaApp() {
 
       {/* Main */}
       <main className="px-4 py-4 space-y-4">
-        {/* Stats */}
         <div className="grid grid-cols-2 gap-3">
           <StatCard icon={<Eye className="h-3.5 w-3.5 text-accent" />} label={tr('totalViews')} value={(stats?.totalViews ?? 0).toLocaleString()} tone="accent" />
           <StatCard icon={<Leaf className="h-3.5 w-3.5 text-green-500" />} label={tr('co2Saved')} value={totalCarbon.toLocaleString()} badge={tr('kgReduced')} tone="green" />
@@ -341,7 +437,6 @@ function EtaApp() {
           <StatCard icon={<Shield className="h-3.5 w-3.5 text-blue-500" />} label={tr('piUsers')} value={(stats?.piUsers ?? 0).toLocaleString()} badge={tr('verified')} tone="blue" />
         </div>
 
-        {/* Platform card */}
         <Card className="bg-card/50 border-dashed">
           <CardContent className="pt-4">
             <div className="space-y-4">
@@ -380,7 +475,6 @@ function EtaApp() {
           </CardContent>
         </Card>
 
-        {/* Sort indicator */}
         <Card className="bg-card/50 border-dashed">
           <CardContent className="pt-3 pb-3">
             <div className="flex items-center justify-between">
@@ -396,34 +490,25 @@ function EtaApp() {
           </CardContent>
         </Card>
 
-        {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="discover">{tr('discover')}</TabsTrigger>
             <TabsTrigger value="trending">{tr('trending')}</TabsTrigger>
             <TabsTrigger value="following">{tr('following')}</TabsTrigger>
+            <TabsTrigger value="radar"><Globe className="h-3.5 w-3.5 mr-1" />{tr('radar')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="discover" className="mt-4 space-y-4">
             {loadingProjects ? (
-              <div className="text-center py-12 text-muted-foreground">{tr('loadingProjects')}</div>
+              <div className="space-y-4">{[0, 1, 2].map((i) => <ProjectSkeleton key={i} />)}</div>
             ) : filteredProjects.length === 0 ? (
-              <div className="text-center py-12"><p className="text-muted-foreground">{tr('noProjects')}</p></div>
+              <div className="text-center py-12"><p className="text-muted-foreground">{savedOnly ? tr('savedEmpty') : tr('noProjects')}</p></div>
             ) : (
               filteredProjects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  displayName={name(project)}
-                  displayDesc={desc(project)}
-                  liked={pi.myLikes.has(project.id)}
-                  following={pi.myFollows.has(project.id)}
-                  onLike={() => handleLike(project)}
-                  onFollow={() => handleFollow(project)}
-                  onShare={() => handleShare(project)}
-                  onWatch={() => openVideo(project)}
-                  tr={tr}
-                />
+                <ProjectCard key={project.id} project={project} displayName={name(project)} displayDesc={desc(project)}
+                  liked={pi.myLikes.has(project.id)} following={pi.myFollows.has(project.id)}
+                  onLike={() => handleLike(project)} onFollow={() => handleFollow(project)}
+                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} onAuthor={() => openAuthor(project.author)} saved={saved.has(project.id)} onSave={() => toggleSave(project)} tr={tr} />
               ))
             )}
           </TabsContent>
@@ -460,30 +545,40 @@ function EtaApp() {
               <div className="text-center py-12"><p className="text-muted-foreground">{tr('followingEmpty')}</p></div>
             ) : (
               followingProjects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  displayName={name(project)}
-                  displayDesc={desc(project)}
-                  liked={pi.myLikes.has(project.id)}
-                  following={pi.myFollows.has(project.id)}
-                  onLike={() => handleLike(project)}
-                  onFollow={() => handleFollow(project)}
-                  onShare={() => handleShare(project)}
-                  onWatch={() => openVideo(project)}
-                  tr={tr}
-                />
+                <ProjectCard key={project.id} project={project} displayName={name(project)} displayDesc={desc(project)}
+                  liked={pi.myLikes.has(project.id)} following={pi.myFollows.has(project.id)}
+                  onLike={() => handleLike(project)} onFollow={() => handleFollow(project)}
+                  onShare={() => handleShare(project)} onWatch={() => openVideo(project)} onAuthor={() => openAuthor(project.author)} saved={saved.has(project.id)} onSave={() => toggleSave(project)} tr={tr} />
               ))
             )}
           </TabsContent>
+
+          <TabsContent value="radar" className="mt-4">
+            <RadarFeed language={language} />
+          </TabsContent>
         </Tabs>
+
+        {/* Footer */}
+        <footer className="pt-6 pb-2 text-center space-y-2">
+          <div className="flex items-center justify-center gap-2 text-muted-foreground">
+            <Leaf className="h-4 w-4 text-accent" />
+            <span className="text-sm font-semibold">Eta</span>
+            <span className="text-[10px]">v1.0.0</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">{tr('footerTagline')}</p>
+          <div className="flex items-center justify-center gap-3 text-xs">
+            <a href="/privacy/" className="text-accent hover:underline">{tr('privacy')}</a>
+            <span className="text-muted-foreground">·</span>
+            <a href="/terms/" className="text-accent hover:underline">{tr('terms')}</a>
+          </div>
+        </footer>
       </main>
 
       {/* Dialogs */}
       <Dialog open={showOnboarding} onOpenChange={(o) => { setShowOnboarding(o); if (!o && typeof window !== 'undefined') localStorage.setItem('eta_onboarded', '1') }}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogTitle className="sr-only">Welcome to Eta</DialogTitle>
-          <OnboardingHelp onComplete={() => { setShowOnboarding(false); if (typeof window !== 'undefined') localStorage.setItem('eta_onboarded', '1') }} />
+          <OnboardingHelp language={language} onComplete={() => { setShowOnboarding(false); if (typeof window !== 'undefined') localStorage.setItem('eta_onboarded', '1') }} />
         </DialogContent>
       </Dialog>
 
@@ -524,35 +619,86 @@ function EtaApp() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={selectedProject !== null} onOpenChange={() => setSelectedProject(null)}>
-        <DialogContent className="max-w-3xl">
+      <Dialog open={showImpact} onOpenChange={setShowImpact}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{tr('projectVideo')}</DialogTitle>
-            <DialogDescription>{selectedProject ? name(selectedProject) : tr('watchInnovation')}</DialogDescription>
+            <DialogTitle>{tr('impactTitle')}</DialogTitle>
+            <DialogDescription>{tr('impactSub')}</DialogDescription>
           </DialogHeader>
-          <div className="aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center">
-            {selectedProject?.videoUrl ? (
-              <iframe src={selectedProject.videoUrl} className="w-full h-full" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowFullScreen title={selectedProject.name} />
-            ) : (
-              <div className="text-center space-y-2 p-6">
-                <PlayCircle className="h-16 w-16 mx-auto text-accent" />
-                <p className="text-sm text-muted-foreground">{tr('noVideo')}</p>
-              </div>
-            )}
-          </div>
+          <ImpactDashboard
+            projects={projects}
+            stats={stats}
+            language={language}
+            isAdmin={pi.isAdmin}
+            onOpenAdmin={() => { setShowImpact(false); if (pi.isAdmin) setShowAdmin(true) }}
+          />
         </DialogContent>
       </Dialog>
+
+      <ProjectDetail
+        project={selectedProject}
+        allProjects={projects}
+        language={language}
+        onClose={() => setSelectedProject(null)}
+        onLike={handleLike}
+        onFollow={handleFollow}
+        onShare={handleShare}
+        onSelect={(p) => openVideo(p)}
+        onAuthor={(author) => openAuthor(author)}
+        saved={selectedProject ? saved.has(selectedProject.id) : false}
+        onSave={(p) => toggleSave(p)}
+        compareActive={selectedProject ? compareIds.includes(selectedProject.id) : false}
+        onToggleCompare={(p) => toggleCompare(p)}
+      />
+
+      <ProfileDialog
+        author={selectedAuthor}
+        allProjects={projects}
+        language={language}
+        onClose={() => setSelectedAuthor(null)}
+        onSelectProject={(p) => openVideo(p)}
+      />
+
+      <CompareDialog
+        open={showCompare}
+        onOpenChange={setShowCompare}
+        projects={compareProjects}
+        language={language}
+        onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+      />
+
+      {/* Floating compare bar */}
+      {compareIds.length > 0 && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full border border-border bg-background/95 backdrop-blur-xl px-3 py-2 shadow-lg">
+          <Button size="sm" className="h-8 rounded-full" disabled={compareIds.length < 2} onClick={() => setShowCompare(true)}>
+            <GitCompare className="h-3.5 w-3.5 mr-1.5" />{tr('compare')} ({compareIds.length})
+          </Button>
+          <Button variant="ghost" size="icon" className="h-7 w-7 bg-transparent" aria-label={tr('clear')} onClick={() => setCompareIds([])}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
 
       {/* Bottom nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/98 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 shadow-lg">
         <div className="grid grid-cols-4 gap-1 px-2 py-2.5">
           <NavButton active={activeTab === 'discover'} icon={<Home className="h-5 w-5" />} label={tr('home')} onClick={() => { setActiveTab('discover'); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
-          <NavButton active={showAdmin} icon={<BarChart3 className="h-5 w-5" />} label={tr('analytics')} onClick={() => { if (pi.isAdmin) setShowAdmin(true); else toast({ title: tr('signInRequired') }) }} />
+          <NavButton active={showImpact} icon={<BarChart3 className="h-5 w-5" />} label={tr('analytics')} onClick={() => setShowImpact(true)} />
           <NavButton active={showTeamWorkspace} icon={<Users className="h-5 w-5" />} label={tr('teams')} onClick={() => setShowTeamWorkspace(true)} />
           <NavButton active={showUpload} icon={<Upload className="h-5 w-5" />} label={tr('upload')} onClick={() => setShowUpload(true)} />
         </div>
       </nav>
 
+      <SettingsDialog
+        open={showSettings}
+        onOpenChange={setShowSettings}
+        language={language}
+        currentLang={currentLang}
+        onOpenAdmin={() => { if (pi.isAdmin) setShowAdmin(true) }}
+      />
+
+      <TranslateEngineMount />
+      <SwRegister />
       <Toaster />
     </div>
   )
@@ -591,35 +737,41 @@ function NavButton({ active, icon, label, onClick }: { active: boolean; icon: Re
   )
 }
 
-function ProjectCard({ project, displayName, displayDesc, liked, following, onLike, onFollow, onShare, onWatch, tr }: {
+function ProjectCard({ project, displayName, displayDesc, liked, following, onLike, onFollow, onShare, onWatch, onAuthor, saved, onSave, tr }: {
   project: Project; displayName: string; displayDesc: string | null; liked: boolean; following: boolean
-  onLike: () => void; onFollow: () => void; onShare: () => void; onWatch: () => void
+  onLike: () => void; onFollow: () => void; onShare: () => void; onWatch: () => void; onAuthor: () => void
+  saved: boolean; onSave: () => void
   tr: (k: Parameters<typeof t>[1]) => string
 }) {
   return (
-    <Card className="overflow-hidden hover:border-accent/50 transition-all hover:shadow-lg duration-300">
+    <Card className="overflow-hidden hover:border-accent/50 transition-all hover:shadow-lg duration-300 animate-fade-in">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer" onClick={onAuthor}>
             <Avatar className="h-10 w-10 border border-border">
               <AvatarImage src={project.authorAvatar || undefined} alt={project.author} />
               <AvatarFallback>{initials(project.author)}</AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <p className="text-sm font-medium truncate">{project.author}</p>
+                <p className="text-sm font-medium truncate hover:text-accent transition-colors">{project.author}</p>
                 {project.verified && <Shield className="h-3.5 w-3.5 text-accent flex-shrink-0" />}
               </div>
               <p className="text-xs text-muted-foreground">{project.field}</p>
             </div>
           </div>
-          <Badge variant="outline" className={getClassificationColor(project.classification)}>{project.classification}</Badge>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button variant="ghost" size="icon" className="h-7 w-7 bg-transparent" aria-label={tr('save')} onClick={onSave}>
+              <Bookmark className={`h-4 w-4 ${saved ? 'fill-accent text-accent' : 'text-muted-foreground'}`} />
+            </Button>
+            <Badge variant="outline" className={getClassificationColor(project.classification)}>{project.classification}</Badge>
+          </div>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-3">
         <div>
-          <CardTitle className="text-base mb-1.5">{displayName}</CardTitle>
+          <CardTitle className="text-base mb-1.5 cursor-pointer hover:text-accent transition-colors" onClick={onWatch}>{displayName}</CardTitle>
           <CardDescription className="text-sm leading-relaxed">{displayDesc}</CardDescription>
         </div>
         <div className="flex items-center gap-2">
@@ -676,6 +828,38 @@ function Metric({ color, value, unit }: { color: string; value: string; unit: st
       <Leaf className={`h-3.5 w-3.5 ${color}`} />
       <span className="text-xs"><span className={`font-medium ${color}`}>{value}</span><span className="text-muted-foreground ml-0.5">{unit}</span></span>
     </div>
+  )
+}
+
+function ProjectSkeleton() {
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="pb-3">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-10 w-10 rounded-full" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+          <Skeleton className="h-5 w-16 rounded-full" />
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-3 w-full" />
+        <Skeleton className="h-3 w-5/6" />
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <Skeleton className="h-6 w-full" />
+          <Skeleton className="h-6 w-full" />
+        </div>
+      </CardContent>
+      <CardFooter className="pt-0 pb-4">
+        <div className="flex gap-2 w-full">
+          <Skeleton className="h-8 flex-1" />
+          <Skeleton className="h-8 flex-1" />
+        </div>
+      </CardFooter>
+    </Card>
   )
 }
 

@@ -17,6 +17,9 @@ Built with **Next.js 15 (static export) + Tailwind / shadcn-ui**, backed by
 | Area | Status |
 |------|--------|
 | Real Pi Network sign-in (verified server-side) | ✅ `pi-login` Edge Function |
+| Automatic sign-in on app open (inside Pi Browser) | ✅ `pi-provider` (client identity instantly, server-verified when the backend is connected) |
+| Working Settings panel (account, language, status) | ✅ `components/settings-dialog.tsx` |
+| Global Radar — live external discovery in the field | ✅ `lib/radar.ts` (Hacker News API, key-less, CORS) |
 | Projects loaded from the database | ✅ `projects` table + public RLS |
 | Submit a project (goes to founder review) | ✅ `action` Edge Function |
 | Likes & follows (per Pi account) | ✅ `action` Edge Function |
@@ -24,8 +27,10 @@ Built with **Next.js 15 (static export) + Tailwind / shadcn-ui**, backed by
 | View counter | ✅ `increment_project_view` RPC |
 | Admin dashboard (founder only) | ✅ real stats, approve/classify, feature toggles, verify users |
 | Immutable analytics log | ✅ `analytics_events` (anonymous insert, admin read) |
-| Bilingual EN/AR + RTL | ✅ `lib/i18n.ts` |
-| Founder bootstrap (first sign-in) | ✅ `pi-login` |
+| Bilingual EN/AR + RTL | ✅ `lib/i18n.ts` (hand-written) |
+| 20+ more languages | ✅ Google Translate engine (`components/translate-engine.tsx`) |
+| Hardware back-button handling | ✅ closes overlays / returns home instead of exiting the app |
+| Founder bootstrap (first sign-in) | ✅ `pi-login` (pin with `ETA_FOUNDER_PI_UID`) |
 
 Until a Supabase project is connected, the app gracefully falls back to six
 bundled demo projects so the interface is never empty.

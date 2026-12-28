@@ -1,94 +1,70 @@
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Search, Upload, Eye, Heart, Users, Shield, Sparkles, CheckCircle } from 'lucide-react'
+import { Search, Upload, Eye, Globe, Shield, Sparkles, CheckCircle } from 'lucide-react'
+import { t, type Lang } from '@/lib/i18n'
 
-export function OnboardingHelp({ onComplete }: { onComplete: () => void }) {
+export function OnboardingHelp({ onComplete, language = 'en' }: { onComplete: () => void; language?: Lang }) {
+  const tr = (k: Parameters<typeof t>[1]) => t(language, k)
+
+  const steps = [
+    { icon: Shield, title: tr('onbAuthTitle'), desc: tr('onbAuthDesc') },
+    { icon: Search, title: tr('onbDiscoverTitle'), desc: tr('onbDiscoverDesc') },
+    { icon: Upload, title: tr('onbSubmitTitle'), desc: tr('onbSubmitDesc') },
+    { icon: Eye, title: tr('onbImpactTitle'), desc: tr('onbImpactDesc') },
+    { icon: Globe, title: tr('onbRadarTitle'), desc: tr('onbRadarDesc') },
+  ]
+
   return (
-    <div className="space-y-4 p-4">
+    <div className="space-y-4 p-1">
       <Card className="bg-gradient-to-br from-accent/10 to-primary/5 border-accent/20">
         <CardHeader>
-          <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
-              <Sparkles className="h-5 w-5 text-accent-foreground" />
+          <div className="flex items-center gap-2 mb-1">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-primary">
+              <Sparkles className="h-5 w-5 text-primary-foreground" />
             </div>
             <div>
-              <CardTitle className="text-lg">Welcome to Eta</CardTitle>
-              <CardDescription className="text-xs">Official Pi Network Innovation Platform</CardDescription>
+              <CardTitle className="text-lg">{tr('onbWelcome')}</CardTitle>
+              <CardDescription className="text-xs">{tr('onbSubtitle')}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/20 flex-shrink-0">
-                <Shield className="h-4 w-4 text-accent" />
-              </div>
-              <div>
-                <h4 className="text-sm font-medium mb-1">Secure Authentication</h4>
-                <p className="text-xs text-muted-foreground">Connect with your Pi Network ID for verified access</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/20 flex-shrink-0">
-                <Search className="h-4 w-4 text-accent" />
-              </div>
-              <div>
-                <h4 className="text-sm font-medium mb-1">Discover Innovations</h4>
-                <p className="text-xs text-muted-foreground">Search and filter projects by field, impact, and sustainability</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/20 flex-shrink-0">
-                <Upload className="h-4 w-4 text-accent" />
-              </div>
-              <div>
-                <h4 className="text-sm font-medium mb-1">Submit Projects</h4>
-                <p className="text-xs text-muted-foreground">Upload your innovations with videos and documentation</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/20 flex-shrink-0">
-                <Users className="h-4 w-4 text-accent" />
-              </div>
-              <div>
-                <h4 className="text-sm font-medium mb-1">Team Collaboration</h4>
-                <p className="text-xs text-muted-foreground">Work together in secure team workspaces</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/20 flex-shrink-0">
-                <Eye className="h-4 w-4 text-accent" />
-              </div>
-              <div>
-                <h4 className="text-sm font-medium mb-1">Track Impact</h4>
-                <p className="text-xs text-muted-foreground">Monitor carbon footprint and sustainability metrics</p>
-              </div>
-            </div>
+            {steps.map((s, i) => {
+              const Icon = s.icon
+              return (
+                <div key={i} className="flex items-start gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/20 flex-shrink-0">
+                    <Icon className="h-4 w-4 text-accent" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium mb-0.5">{s.title}</h4>
+                    <p className="text-xs text-muted-foreground">{s.desc}</p>
+                  </div>
+                </div>
+              )
+            })}
           </div>
 
           <div className="pt-3 border-t border-border">
             <div className="flex items-center gap-2 mb-3">
               <CheckCircle className="h-4 w-4 text-green-500" />
-              <span className="text-xs font-medium">Platform Features</span>
+              <span className="text-xs font-medium">{tr('aiPowered')}</span>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <Badge variant="secondary" className="justify-center">Multi-language</Badge>
-              <Badge variant="secondary" className="justify-center">AI Suggestions</Badge>
-              <Badge variant="secondary" className="justify-center">Immutable Logs</Badge>
-              <Badge variant="secondary" className="justify-center">3D/VR Ready</Badge>
+              <Badge variant="secondary" className="justify-center">{tr('multiLanguage')}</Badge>
+              <Badge variant="secondary" className="justify-center">{tr('aiPowered')}</Badge>
+              <Badge variant="secondary" className="justify-center">{tr('blockchainLogs').split('•')[0].trim()}</Badge>
+              <Badge variant="secondary" className="justify-center">{tr('vrReady')}</Badge>
             </div>
           </div>
 
           <Button className="w-full" onClick={onComplete}>
             <CheckCircle className="h-4 w-4 mr-2" />
-            Get Started
+            {tr('getStarted')}
           </Button>
         </CardContent>
       </Card>
