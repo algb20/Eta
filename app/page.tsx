@@ -36,6 +36,9 @@ import { FIELDS } from '@/lib/config'
 import { t, type Lang } from '@/lib/i18n'
 import { dictLangFor, isRtl } from '@/lib/languages'
 import { getSaved, persistSaved } from '@/lib/saved'
+import { recordVisit, awardPoints, advanceChallenge, type Engagement } from '@/lib/engagement'
+import { EngagementHub } from '@/components/engagement-hub'
+import { impactScore, tierFor, tierColor } from '@/lib/impact'
 import {
   getProjects, getPlatformStats, logEvent, incrementView, toggleLike, toggleFollow,
   type Project, type PlatformStats,
@@ -83,14 +86,22 @@ function EtaApp() {
   const [projects, setProjects] = useState<Project[]>([])
   const [stats, setStats] = useState<PlatformStats | null>(null)
   const [loadingProjects, setLoadingProjects] = useState(true)
+  const [engagement, setEngagement] = useState<Engagement | null>(null)
 
   const tr = useCallback((k: Parameters<typeof t>[1]) => t(language, k), [language])
 
-  // Restore persisted language + first-run onboarding.
+  // Restore persisted language + first-run onboarding, and record today's visit
+  // (drives the daily streak — the core retention loop).
   useEffect(() => {
     setCurrentLang(storedLang())
     setSaved(new Set(getSaved()))
     if (typeof window !== 'undefined' && !localStorage.getItem('eta_onboarded')) setShowOnboarding(true)
+    const r = recordVisit()
+    setEngagement(r.engagement)
+    if (r.isNewDay && r.streakIncreased && r.engagement.streak > 1) {
+      toast({ title: `🔥 ${r.engagement.streak} · ${t(dictLangFor(storedLang()), 'welcomeBackStreak')}` })
+    }
+    logEvent('visit', { streak: r.engagement.streak })
   }, [])
 
   // Apply language direction to the document.
@@ -215,6 +226,7 @@ function EtaApp() {
       pi.setLiked(project.id, liked)
       setProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, likes } : p))
       logEvent('project_like', { projectId: project.id, liked }, pi.profile?.pi_uid)
+      if (liked) setEngagement(awardPoints('like'))
     } catch (e: any) {
       pi.setLiked(project.id, wasLiked)
       setProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, likes: Math.max(0, p.likes + (wasLiked ? 1 : -1)) } : p))
@@ -230,6 +242,7 @@ function EtaApp() {
       const { following } = await toggleFollow(project.id, pi.token)
       pi.setFollowing(project.id, following)
       logEvent('project_follow', { projectId: project.id, following }, pi.profile?.pi_uid)
+      if (following) setEngagement(awardPoints('follow'))
     } catch (e: any) {
       pi.setFollowing(project.id, wasFollowing)
       toast({ title: e?.message || 'Action failed', variant: 'destructive' })
@@ -245,6 +258,7 @@ function EtaApp() {
         await navigator.clipboard.writeText(url)
       }
       toast({ title: tr('shared'), description: tr('shareDesc') })
+      setEngagement(awardPoints('share'))
     } catch { /* cancelled */ }
     logEvent('project_share', { projectId: project.id }, pi.profile?.pi_uid)
   }, [toast, tr, pi.profile])
@@ -254,7 +268,11 @@ function EtaApp() {
     setSelectedProject(project)
     incrementView(project.id)
     logEvent('project_view', { projectId: project.id }, pi.profile?.pi_uid)
-  }, [pi.profile])
+    awardPoints('view')
+    const { engagement: e2, justCompleted } = advanceChallenge()
+    setEngagement(e2)
+    if (justCompleted) toast({ title: tr('challengeComplete') })
+  }, [pi.profile, tr, toast])
 
   const openAuthor = useCallback((author: string) => {
     setSelectedProject(null)
@@ -268,6 +286,7 @@ function EtaApp() {
       const has = next.has(project.id)
       if (has) next.delete(project.id); else next.add(project.id)
       persistSaved([...next])
+      if (!has) setEngagement(awardPoints('save'))
       toast({ title: has ? tr('removedToast') : tr('savedToast') })
       logEvent('project_save', { projectId: project.id, saved: !has }, pi.profile?.pi_uid)
       return next
@@ -278,6 +297,7 @@ function EtaApp() {
     setCompareIds((prev) => {
       if (prev.includes(project.id)) return prev.filter((x) => x !== project.id)
       if (prev.length >= 3) { toast({ title: tr('compareHint') }); return prev }
+      setEngagement(awardPoints('compare'))
       return [...prev, project.id]
     })
   }, [toast, tr])
@@ -500,6 +520,7 @@ function EtaApp() {
           </TabsList>
 
           <TabsContent value="discover" className="mt-4 space-y-4">
+            {engagement && <EngagementHub engagement={engagement} tr={tr} />}
             {loadingProjects ? (
               <div className="space-y-4">{[0, 1, 2].map((i) => <ProjectSkeleton key={i} />)}</div>
             ) : filteredProjects.length === 0 ? (
@@ -766,6 +787,9 @@ function ProjectCard({ project, displayName, displayDesc, liked, following, onLi
             <Button variant="ghost" size="icon" className="h-7 w-7 bg-transparent" aria-label={tr('save')} onClick={onSave}>
               <Bookmark className={`h-4 w-4 ${saved ? 'fill-accent text-accent' : 'text-muted-foreground'}`} />
             </Button>
+            <Badge variant="outline" className={`gap-0.5 font-semibold tabular-nums ${tierColor(tierFor(impactScore(project)))}`} title={tr('impactScore')}>
+              <Activity className="h-3 w-3" aria-hidden="true" />{impactScore(project)}
+            </Badge>
             <Badge variant="outline" className={getClassificationColor(project.classification)}>{project.classification}</Badge>
           </div>
         </div>
