@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Home, Leaf, Settings, Filter, TrendingUp, Shield, FlaskConical, Video, FileText, Users, BarChart3, Lock, Upload, Eye, ArrowUpDown, PlayCircle, Heart, Share2, HelpCircle, Activity, LogOut, Globe, Bookmark, GitCompare, X } from 'lucide-react'
+import { Search, Home, Leaf, Settings, Filter, TrendingUp, Shield, FlaskConical, Video, FileText, Users, BarChart3, Lock, Upload, Eye, ArrowUpDown, PlayCircle, Heart, Share2, HelpCircle, Activity, LogOut, Globe, Bookmark, GitCompare, X, Sparkles, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -38,6 +38,7 @@ import { dictLangFor, isRtl } from '@/lib/languages'
 import { getSaved, persistSaved } from '@/lib/saved'
 import { recordVisit, awardPoints, advanceChallenge, type Engagement } from '@/lib/engagement'
 import { EngagementHub } from '@/components/engagement-hub'
+import { SmartMatch } from '@/components/smart-match'
 import { impactScore, tierFor, tierColor } from '@/lib/impact'
 import {
   getProjects, getPlatformStats, logEvent, incrementView, toggleLike, toggleFollow,
@@ -82,6 +83,7 @@ function EtaApp() {
   const [showImpact, setShowImpact] = useState(false)
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [showCompare, setShowCompare] = useState(false)
+  const [showSmartMatch, setShowSmartMatch] = useState(false)
 
   const [projects, setProjects] = useState<Project[]>([])
   const [stats, setStats] = useState<PlatformStats | null>(null)
@@ -141,11 +143,12 @@ function EtaApp() {
   backState.current = {
     overlayOpen:
       selectedProject !== null || selectedAuthor !== null || showAdmin || showUpload || showTeamWorkspace ||
-      showMarketing || showOnboarding || filtersOpen || showSettings || showImpact || showCompare,
+      showMarketing || showOnboarding || filtersOpen || showSettings || showImpact || showCompare || showSmartMatch,
     closeAll: () => {
       setSelectedProject(null); setSelectedAuthor(null); setShowAdmin(false); setShowUpload(false)
       setShowTeamWorkspace(false); setShowMarketing(false); setShowOnboarding(false)
       setFiltersOpen(false); setShowSettings(false); setShowImpact(false); setShowCompare(false)
+      setShowSmartMatch(false)
     },
     tab: activeTab,
   }
@@ -520,6 +523,25 @@ function EtaApp() {
           </TabsList>
 
           <TabsContent value="discover" className="mt-4 space-y-4">
+            <button
+              type="button"
+              onClick={() => setShowSmartMatch(true)}
+              className="group w-full rounded-xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-4 text-start transition-colors hover:border-primary/50"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-accent text-white">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                    {tr('smartMatch')}
+                    <Badge variant="outline" className="border-accent/30 bg-accent/10 text-[10px] text-accent">NEW</Badge>
+                  </div>
+                  <p className="line-clamp-1 text-xs text-muted-foreground">{tr('smartMatchDesc')}</p>
+                </div>
+                <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </div>
+            </button>
             {engagement && <EngagementHub engagement={engagement} tr={tr} />}
             {loadingProjects ? (
               <div className="space-y-4">{[0, 1, 2].map((i) => <ProjectSkeleton key={i} />)}</div>
@@ -687,6 +709,15 @@ function EtaApp() {
         projects={compareProjects}
         language={language}
         onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+      />
+
+      <SmartMatch
+        open={showSmartMatch}
+        onOpenChange={setShowSmartMatch}
+        projects={projects}
+        language={language}
+        tr={tr}
+        onOpenProject={openVideo}
       />
 
       {/* Floating compare bar */}

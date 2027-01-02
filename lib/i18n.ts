@@ -215,6 +215,17 @@ export const dictionary = {
     lvlPioneer: "Pioneer",
     lvlLuminary: "Luminary",
     lvlLegend: "Legend",
+    // Smart Match (problem → solution)
+    smartMatch: "Smart Match",
+    smartMatchDesc: "Describe a problem — find the innovations that solve it",
+    smartMatchPlaceholder: "e.g. reduce carbon emissions in cities",
+    findSolutions: "Find solutions",
+    matchLabel: "match",
+    matchedOn: "Matched on",
+    matchedSolutions: "Matched solutions",
+    noMatchesYet: "No matches yet — try different words",
+    tryThese: "Try",
+    transparentEngine: "Transparent relevance engine · fully explainable",
   },
   ar: {
     tagline: "مركز ابتكارات Pi",
@@ -414,6 +425,17 @@ export const dictionary = {
     lvlPioneer: "رائد",
     lvlLuminary: "متألّق",
     lvlLegend: "أسطورة",
+    // Smart Match (problem → solution)
+    smartMatch: "المطابقة الذكية",
+    smartMatchDesc: "صِف مشكلة — واعثر على الابتكارات التي تحلّها",
+    smartMatchPlaceholder: "مثال: تقليل انبعاثات الكربون في المدن",
+    findSolutions: "ابحث عن حلول",
+    matchLabel: "تطابق",
+    matchedOn: "تطابق في",
+    matchedSolutions: "الحلول المطابقة",
+    noMatchesYet: "لا نتائج بعد — جرّب كلمات مختلفة",
+    tryThese: "جرّب",
+    transparentEngine: "محرّك ترابط شفاف · قابل للتفسير بالكامل",
   },
 } as const
 
