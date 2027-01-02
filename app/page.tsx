@@ -455,68 +455,84 @@ function EtaApp() {
       </header>
 
       {/* Main */}
-      <main className="px-4 py-4 space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+      <main className="relative px-4 py-4 space-y-4">
+        {/* Aurora glow */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-6 h-56 bg-gradient-to-b from-primary/20 via-accent/8 to-transparent blur-2xl" />
+
+        {/* Flagship: Smart Match (problem → solution) */}
+        <button
+          type="button"
+          onClick={() => setShowSmartMatch(true)}
+          className="relative group w-full overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-accent/15 p-4 text-start shadow-sm transition-all hover:border-primary/50 hover:shadow-md"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent text-white shadow-lg">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                {tr('smartMatch')}
+                <Badge variant="outline" className="border-accent/40 bg-accent/10 text-[10px] text-accent">NEW</Badge>
+              </div>
+              <p className="line-clamp-1 text-xs text-muted-foreground">{tr('smartMatchDesc')}</p>
+            </div>
+            <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5 rtl:rotate-180" aria-hidden="true" />
+          </div>
+        </button>
+
+        {/* Momentum / retention */}
+        {engagement && <EngagementHub engagement={engagement} tr={tr} onOpenPassport={() => setShowPassport(true)} />}
+
+        <div className="relative grid grid-cols-2 gap-3">
           <StatCard icon={<Eye className="h-3.5 w-3.5 text-accent" />} label={tr('totalViews')} value={(stats?.totalViews ?? 0).toLocaleString()} tone="accent" />
           <StatCard icon={<Leaf className="h-3.5 w-3.5 text-green-500" />} label={tr('co2Saved')} value={totalCarbon.toLocaleString()} badge={tr('kgReduced')} tone="green" />
           <StatCard icon={<TrendingUp className="h-3.5 w-3.5 text-yellow-500" />} label={tr('engagements')} value={(stats?.engagements ?? 0).toLocaleString()} tone="yellow" />
           <StatCard icon={<Shield className="h-3.5 w-3.5 text-blue-500" />} label={tr('piUsers')} value={(stats?.piUsers ?? 0).toLocaleString()} badge={tr('verified')} tone="blue" />
         </div>
 
-        <Card className="bg-card/50 border-dashed">
-          <CardContent className="pt-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-primary shadow-md">
-                    <Leaf className="h-4 w-4 text-accent-foreground" />
-                  </div>
-                  <div>
-                    <span className="font-bold text-base">Eta Platform</span>
-                    <p className="text-[10px] text-muted-foreground">{tr('officialHub')}</p>
-                  </div>
-                </div>
-                <Badge variant="outline" className="bg-accent/20 text-accent border-accent/30">
-                  <Shield className="h-3 w-3 mr-1" />Pi Network
-                </Badge>
-              </div>
-              <div className="bg-muted/50 rounded-lg p-3 space-y-2">
-                <p className="text-xs text-muted-foreground leading-relaxed">{tr('platformDesc')}</p>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="secondary" className="text-[10px]">{tr('multiLanguage')}</Badge>
-                  <Badge variant="secondary" className="text-[10px]">{tr('vrReady')}</Badge>
-                  <Badge variant="secondary" className="text-[10px]">{tr('teamWorkspaces')}</Badge>
-                  <Badge variant="secondary" className="text-[10px]">{tr('liveStreaming')}</Badge>
-                  <Badge variant="secondary" className="text-[10px]">{tr('aiPowered')}</Badge>
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-xs pt-2 border-t border-border/50">
-                <div className="flex items-center gap-2">
-                  <Lock className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-muted-foreground">{tr('blockchainLogs')}</span>
-                </div>
-                <span className="text-muted-foreground font-mono">v1.0.0</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card/50 border-dashed">
-          <CardContent className="pt-3 pb-3">
+        <Card className="relative border-dashed bg-card/40">
+          <CardContent className="space-y-2.5 py-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent shadow-md">
+                  <Leaf className="h-4 w-4 text-white" />
+                </div>
                 <div>
-                  <span className="text-sm text-muted-foreground">{tr('sortedBy')}: <span className="font-medium text-foreground capitalize">{sortBy}</span></span>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{tr('optionalBrowse')}</p>
+                  <span className="text-sm font-bold">Eta Platform</span>
+                  <p className="text-[10px] text-muted-foreground">{tr('officialHub')}</p>
                 </div>
               </div>
-              <Badge variant="outline">{filteredProjects.length} {tr('projects')}</Badge>
+              <Badge variant="outline" className="border-accent/30 bg-accent/15 text-[10px] text-accent">
+                <Shield className="h-3 w-3 mr-1" />Pi Network
+              </Badge>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant="secondary" className="text-[10px]">{tr('multiLanguage')}</Badge>
+              <Badge variant="secondary" className="text-[10px]">{tr('vrReady')}</Badge>
+              <Badge variant="secondary" className="text-[10px]">{tr('teamWorkspaces')}</Badge>
+              <Badge variant="secondary" className="text-[10px]">{tr('liveStreaming')}</Badge>
+              <Badge variant="secondary" className="text-[10px]">{tr('aiPowered')}</Badge>
+            </div>
+            <div className="flex items-center justify-between border-t border-border/50 pt-2 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1.5"><Lock className="h-3 w-3" />{tr('blockchainLogs')}</span>
+              <span className="font-mono">v1.0.0</span>
             </div>
           </CardContent>
         </Card>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <div className="relative flex items-center justify-between px-1 pt-1">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+            {tr('sortedBy')}: <span className="font-medium capitalize text-foreground">{sortBy}</span>
+          </button>
+          <Badge variant="outline" className="text-[10px]">{filteredProjects.length} {tr('projects')}</Badge>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="relative w-full">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="discover">{tr('discover')}</TabsTrigger>
             <TabsTrigger value="trending">{tr('trending')}</TabsTrigger>
@@ -525,26 +541,6 @@ function EtaApp() {
           </TabsList>
 
           <TabsContent value="discover" className="mt-4 space-y-4">
-            <button
-              type="button"
-              onClick={() => setShowSmartMatch(true)}
-              className="group w-full rounded-xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-4 text-start transition-colors hover:border-primary/50"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-accent text-white">
-                  <Sparkles className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                    {tr('smartMatch')}
-                    <Badge variant="outline" className="border-accent/30 bg-accent/10 text-[10px] text-accent">NEW</Badge>
-                  </div>
-                  <p className="line-clamp-1 text-xs text-muted-foreground">{tr('smartMatchDesc')}</p>
-                </div>
-                <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </div>
-            </button>
-            {engagement && <EngagementHub engagement={engagement} tr={tr} onOpenPassport={() => setShowPassport(true)} />}
             {loadingProjects ? (
               <div className="space-y-4">{[0, 1, 2].map((i) => <ProjectSkeleton key={i} />)}</div>
             ) : filteredProjects.length === 0 ? (
@@ -771,24 +767,25 @@ function EtaApp() {
 
 function StatCard({ icon, label, value, badge, tone }: { icon: React.ReactNode; label: string; value: string; badge?: string; tone: 'accent' | 'green' | 'yellow' | 'blue' }) {
   const tones: Record<string, string> = {
-    accent: 'from-accent/10 to-primary/5 border-accent/20',
-    green: 'from-green-500/10 to-green-600/5 border-green-500/20',
-    yellow: 'from-yellow-500/10 to-yellow-600/5 border-yellow-500/20',
-    blue: 'from-blue-500/10 to-blue-600/5 border-blue-500/20',
+    accent: 'from-accent/10 to-card border-accent/20',
+    green: 'from-green-500/10 to-card border-green-500/20',
+    yellow: 'from-yellow-500/10 to-card border-yellow-500/20',
+    blue: 'from-blue-500/10 to-card border-blue-500/20',
   }
   const text: Record<string, string> = { accent: 'text-accent', green: 'text-green-500', yellow: 'text-yellow-500', blue: 'text-blue-500' }
-  const bgs: Record<string, string> = { accent: 'bg-accent/20', green: 'bg-green-500/20', yellow: 'bg-yellow-500/20', blue: 'bg-blue-500/20' }
+  const ring: Record<string, string> = {
+    accent: 'bg-accent/15 ring-accent/25', green: 'bg-green-500/15 ring-green-500/25',
+    yellow: 'bg-yellow-500/15 ring-yellow-500/25', blue: 'bg-blue-500/15 ring-blue-500/25',
+  }
   return (
-    <Card className={`bg-gradient-to-br ${tones[tone]} hover:shadow-md transition-shadow`}>
-      <CardContent className="pt-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <div className={`p-1.5 rounded-lg ${bgs[tone]}`}>{icon}</div>
-            <span className="text-xs text-muted-foreground">{label}</span>
-          </div>
-          <div className={`text-2xl font-bold ${text[tone]}`}>{value}</div>
-          {badge && <Badge variant="outline" className={`text-[10px] ${bgs[tone]} ${text[tone]} border-current`}>{badge}</Badge>}
+    <Card className={`overflow-hidden bg-gradient-to-br ${tones[tone]} transition-all hover:shadow-md`}>
+      <CardContent className="p-3.5">
+        <div className="mb-2 flex items-center gap-2">
+          <div className={`flex h-7 w-7 items-center justify-center rounded-lg ring-1 ${ring[tone]}`}>{icon}</div>
+          <span className="text-xs text-muted-foreground">{label}</span>
         </div>
+        <div className={`text-[26px] font-bold leading-none tabular-nums ${text[tone]}`}>{value}</div>
+        {badge && <Badge variant="outline" className={`mt-2 text-[10px] ${ring[tone]} ${text[tone]} border-current`}>{badge}</Badge>}
       </CardContent>
     </Card>
   )
