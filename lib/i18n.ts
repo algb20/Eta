@@ -226,6 +226,14 @@ export const dictionary = {
     noMatchesYet: "No matches yet — try different words",
     tryThese: "Try",
     transparentEngine: "Transparent relevance engine · fully explainable",
+    // Impact Passport (shareable profile)
+    impactPassport: "Impact Passport",
+    viewPassport: "View passport",
+    sharePassport: "Share my passport",
+    passportTagline: "My innovation journey on Eta",
+    discoveredLabel: "Discovered",
+    sharedLabel: "Shared",
+    passportCopied: "Passport link copied — share it!",
   },
   ar: {
     tagline: "مركز ابتكارات Pi",
@@ -436,6 +444,14 @@ export const dictionary = {
     noMatchesYet: "لا نتائج بعد — جرّب كلمات مختلفة",
     tryThese: "جرّب",
     transparentEngine: "محرّك ترابط شفاف · قابل للتفسير بالكامل",
+    // Impact Passport (shareable profile)
+    impactPassport: "جواز الأثر",
+    viewPassport: "عرض الجواز",
+    sharePassport: "شارك جوازي",
+    passportTagline: "رحلتي الابتكارية على Eta",
+    discoveredLabel: "اكتُشِفت",
+    sharedLabel: "مشاركات",
+    passportCopied: "تم نسخ رابط الجواز — شاركه!",
   },
 } as const
 

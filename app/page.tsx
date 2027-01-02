@@ -39,6 +39,7 @@ import { getSaved, persistSaved } from '@/lib/saved'
 import { recordVisit, awardPoints, advanceChallenge, type Engagement } from '@/lib/engagement'
 import { EngagementHub } from '@/components/engagement-hub'
 import { SmartMatch } from '@/components/smart-match'
+import { ImpactPassport } from '@/components/impact-passport'
 import { impactScore, tierFor, tierColor } from '@/lib/impact'
 import {
   getProjects, getPlatformStats, logEvent, incrementView, toggleLike, toggleFollow,
@@ -84,6 +85,7 @@ function EtaApp() {
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [showCompare, setShowCompare] = useState(false)
   const [showSmartMatch, setShowSmartMatch] = useState(false)
+  const [showPassport, setShowPassport] = useState(false)
 
   const [projects, setProjects] = useState<Project[]>([])
   const [stats, setStats] = useState<PlatformStats | null>(null)
@@ -143,12 +145,12 @@ function EtaApp() {
   backState.current = {
     overlayOpen:
       selectedProject !== null || selectedAuthor !== null || showAdmin || showUpload || showTeamWorkspace ||
-      showMarketing || showOnboarding || filtersOpen || showSettings || showImpact || showCompare || showSmartMatch,
+      showMarketing || showOnboarding || filtersOpen || showSettings || showImpact || showCompare || showSmartMatch || showPassport,
     closeAll: () => {
       setSelectedProject(null); setSelectedAuthor(null); setShowAdmin(false); setShowUpload(false)
       setShowTeamWorkspace(false); setShowMarketing(false); setShowOnboarding(false)
       setFiltersOpen(false); setShowSettings(false); setShowImpact(false); setShowCompare(false)
-      setShowSmartMatch(false)
+      setShowSmartMatch(false); setShowPassport(false)
     },
     tab: activeTab,
   }
@@ -542,7 +544,7 @@ function EtaApp() {
                 <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </div>
             </button>
-            {engagement && <EngagementHub engagement={engagement} tr={tr} />}
+            {engagement && <EngagementHub engagement={engagement} tr={tr} onOpenPassport={() => setShowPassport(true)} />}
             {loadingProjects ? (
               <div className="space-y-4">{[0, 1, 2].map((i) => <ProjectSkeleton key={i} />)}</div>
             ) : filteredProjects.length === 0 ? (
@@ -718,6 +720,15 @@ function EtaApp() {
         language={language}
         tr={tr}
         onOpenProject={openVideo}
+      />
+
+      <ImpactPassport
+        open={showPassport}
+        onOpenChange={setShowPassport}
+        engagement={engagement}
+        username={pi.profile?.username ?? ''}
+        tr={tr}
+        onShared={() => { setEngagement(awardPoints('share')); toast({ title: tr('passportCopied') }) }}
       />
 
       {/* Floating compare bar */}

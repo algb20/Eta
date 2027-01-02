@@ -4,7 +4,7 @@
 // challenge — the mechanics that bring people back (the Pi Next community award
 // is judged largely on whether users return).
 
-import { Flame, Trophy, Target, Zap, CheckCircle2 } from 'lucide-react'
+import { Flame, Trophy, Target, Zap, CheckCircle2, IdCard } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
@@ -14,9 +14,11 @@ import type { TranslationKey } from '@/lib/i18n'
 export function EngagementHub({
   engagement,
   tr,
+  onOpenPassport,
 }: {
   engagement: Engagement
   tr: (k: TranslationKey) => string
+  onOpenPassport?: () => void
 }) {
   const level = getLevel(engagement.points)
   const progress = Math.round(levelProgress(engagement.points) * 100)
@@ -83,6 +85,17 @@ export function EngagementHub({
           </p>
           <Progress value={challengePct} className="h-1.5" aria-label={tr('weeklyChallenge')} />
         </div>
+
+        {onOpenPassport && (
+          <button
+            type="button"
+            onClick={onOpenPassport}
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background/50 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+          >
+            <IdCard className="h-3.5 w-3.5" aria-hidden="true" />
+            {tr('viewPassport')}
+          </button>
+        )}
       </CardContent>
     </Card>
   )
